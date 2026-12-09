@@ -9,9 +9,8 @@ const params = new URLSearchParams(window.location.search);
 const tripId = params.get("id");
 
 const tripInfo = document.querySelector(".trip-info");
-const tripDetailsSection = document.querySelector(".trip-details");
 
-function normalizeImageSource(value, fallback = "white_island.jpeg") {
+function normalizeImageSource(value, fallback = "images/white_island.jpeg") {
     if (!value) return fallback;
 
     if (typeof value === "string") {
@@ -23,7 +22,7 @@ function normalizeImageSource(value, fallback = "white_island.jpeg") {
         }
 
         const localPathParts = cleaned.match(/^[A-Za-z]:\/(?:.*\/)?([^/]+)$/);
-        if (localPathParts) return localPathParts[1];
+        if (localPathParts) return `images/${localPathParts[1]}`;
 
         const withoutLeadingSlash = cleaned.replace(/^\/+/, "").replace(/^\.\//, "");
 
@@ -37,7 +36,7 @@ function normalizeImageSource(value, fallback = "white_island.jpeg") {
             return withoutLeadingSlash;
         }
 
-        return withoutLeadingSlash;
+        return `images/${withoutLeadingSlash}`;
     }
 
     if (typeof value === "object") {

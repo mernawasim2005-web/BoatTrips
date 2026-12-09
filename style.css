@@ -399,7 +399,7 @@ body.home-page .logo-word {
 .trips {
     position: relative;
     overflow: hidden;
-    padding: 70px 8%;
+    padding: 150px 8% 70px;
     text-align: center;
     background-color: #f6ecd9;
     background-image:
@@ -417,7 +417,6 @@ body.home-page .logo-word {
 .trips-content {
     position: relative;
     z-index: 1;
-    margin-top: 80px;
 }
 
 
@@ -595,9 +594,12 @@ body.home-page .logo-word {
 
 
 .addons-section {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
     text-align: left;
     margin: 20px 0;
-    
 }
 
 
@@ -611,21 +613,30 @@ body.home-page .logo-word {
 .addon-item {
     display: flex;
     align-items: center;
+    width: 100%;
+    min-width: 0;
+    padding: 12px;
     gap: 12px;
-    margin-bottom: 12px;
+    margin: 0;
     cursor: pointer;
 }
 
 .addon-image {
-    width: 64px;
-    height: 64px;
+    order: 3;
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
     object-fit: cover;
     border-radius: 8px;
+    margin-left: auto;
 }
 
 .addon-details {
+    order: 2;
     display: flex;
     flex-direction: column;
+    flex: 1 1 0;
+    min-width: 0;
     gap: 3px;
 }
 
@@ -651,7 +662,12 @@ body.home-page .logo-word {
 
 
 .addon-item input {
-    margin-right: 8px;
+    order: 1;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    accent-color: rgb(8, 126, 164);
 }
 
 
@@ -3861,7 +3877,7 @@ body.trip-page {
 body.trip-page .trip-details {
     background: transparent;
     min-height: auto;
-    padding: 0 6% 60px;
+    padding: 120px 6% 60px;
     align-items: flex-start;
     justify-content: center;
 }
@@ -4484,11 +4500,7 @@ body.trip-page .activity-section h2 {
     }
 
     .trips {
-        padding: 34px 16px 50px;
-    }
-
-    .trips-content {
-        margin-top: 80px;
+        padding: 190px 16px 50px;
     }
 
     .trips h1 {
@@ -4528,22 +4540,105 @@ body.trip-page .activity-section h2 {
         min-height: 0;
         padding: 0 12px 28px;
         display: block;
-        width: min(100%, 52vw);
+        width: 100%;
         margin: 0 auto;
     }
 
+    body.trip-page .trip-details {
+        width: 100%;
+        max-width: 100%;
+        padding: 132px 0 36px;
+    }
+
     .trip-details-image {
-        width: min(100%, 52vw);
+        width: 100%;
         height: 220px;
         font-size: 72px;
         margin: 0 auto 16px;
     }
 
     .trip-info {
-        width: min(100%, 52vw);
-        margin: 18px auto 0;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        margin: 0 auto;
+        padding: 24px 18px;
+        border-radius: 0;
+    }
+
+    body.trip-page .trip-info > h1 {
+        font-size: 29px;
+    }
+
+    .trip-booking-layout {
+        grid-template-columns: minmax(0, 1fr);
+        width: 100%;
+        min-width: 0;
+        gap: 20px;
+    }
+
+    .trip-booking-layout > *,
+    .boat-options-section {
+        min-width: 0;
+        width: 100%;
+    }
+
+    .boat-carousel {
+        width: 100%;
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .boat-carousel-nav {
+        min-width: 58px;
+        width: 58px;
+        height: 44px;
+        padding: 0 4px;
+        font-size: 10px;
+    }
+
+    .boat-options-grid {
+        flex: 1 1 0;
+        width: 0;
+        min-width: 0;
+    }
+
+    .boat-option-card.carousel-active {
+        width: 100%;
+        max-width: 100%;
+        padding: 8px;
+    }
+
+    .boat-option-image {
+        min-height: 220px;
+        max-height: 45svh;
+        aspect-ratio: 4 / 3;
+    }
+
+    .boat-thumbnails {
+        max-width: 100%;
+        justify-content: flex-start;
+    }
+
+    #booking-form {
+        width: 100%;
+        min-width: 0;
+        margin-top: 0;
         padding: 18px 14px;
-        border-radius: 16px;
+    }
+
+    #booking-form input,
+    #booking-form select,
+    #booking-form textarea {
+        width: 100%;
+        min-width: 0;
+        min-height: 48px;
+        font-size: 16px;
+    }
+
+    #booking-form .book-btn {
+        width: 100%;
+        min-height: 48px;
     }
 
     .trip-info h1 {
@@ -5609,11 +5704,28 @@ body.boat-detail-page {
 
     .fleet-charter-cta-inner {
         flex-direction: column;
-        align-items: flex-start;
+        align-items: stretch;
+        width: 100%;
+        min-width: 0;
+        gap: 18px;
+    }
+
+    .fleet-charter-cta .cta-text,
+    .fleet-charter-cta .book-btn {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .fleet-charter-cta .book-btn {
+        white-space: normal;
+        text-align: center;
+        line-height: 1.4;
+        padding: 14px 16px;
     }
 
     body.fleet-page .fleet-intro {
-        padding: 150px 6% 30px;
+        padding: 190px 6% 30px;
     }
 
     .boat-detail-wrapper {

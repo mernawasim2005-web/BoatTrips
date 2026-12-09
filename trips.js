@@ -6,7 +6,7 @@ import { responsiveAttrs } from "./js/img-srcset.js?v=1";
 
 const tripContainer = document.getElementById("trip-container");
 
-function normalizeImageSource(value, fallback = "white_island.jpeg") {
+function normalizeImageSource(value, fallback = "images/white_island.jpeg") {
     if (!value) return fallback;
 
     if (typeof value === "string") {
@@ -26,7 +26,7 @@ function normalizeImageSource(value, fallback = "white_island.jpeg") {
             return withoutLeadingSlash;
         }
 
-        return withoutLeadingSlash;
+        return `images/${withoutLeadingSlash}`;
     }
 
     if (typeof value === "object") {
@@ -39,7 +39,7 @@ function normalizeImageSource(value, fallback = "white_island.jpeg") {
 
 function getTripMainImage(trip) {
     if (trip?.background) {
-        return normalizeImageSource(trip.background, "white_island.jpeg");
+        return normalizeImageSource(trip.background, "images/white_island.jpeg");
     }
 
     const candidates = [];
@@ -60,7 +60,7 @@ function getTripMainImage(trip) {
     }
 
     const image = candidates.find((value) => Boolean(value));
-    return normalizeImageSource(image, "white_island.jpeg");
+    return normalizeImageSource(image, "images/white_island.jpeg");
 }
 
 try {
@@ -77,7 +77,7 @@ try {
                 <div class="trip-card">
                     <img src="${tripImage}" alt="${trip.name}" class="trip-image"
                         loading="lazy" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 100vw, 380px")}
-                         onerror="this.onerror=null;this.src='white_island.jpeg';">
+                         onerror="this.onerror=null;this.src='images/white_island.jpeg';">
                     <h2>${trip.name}</h2>
                     <a href="trips-details.html?id=${doc.id}" class="view-btn">
                         View Details
