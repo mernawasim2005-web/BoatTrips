@@ -3,8 +3,8 @@ from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { cardFor, tripRange } from "./js/trip-stories.js?v=2";
-import { inWords, capital } from "./js/boat-notes.js?v=1";
+import { cardFor, tripRange } from "./js/trip-stories.js?v=3";
+import { inWords, capital } from "./js/boat-notes.js?v=2";
 
 const tripContainer = document.getElementById("trip-container");
 
@@ -77,7 +77,7 @@ try {
         const places = new Set(trips.map((trip) => trip.location).filter(Boolean));
         const hours = tripRange(trips);
         document.getElementById("trips-line").textContent = trips.length === 1
-            ? "One trip from Hurghada"
+            ? "One trip"
             : `${capital(inWords(trips.length))} trips${hours ? `, ${hours}` : ""}`;
 
         tripContainer.innerHTML = snapshot.docs.map((doc) => {

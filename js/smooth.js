@@ -10,6 +10,8 @@
         ".routes li", ".terms dl > div", ".whole:not(.whole-full) > *", ".voyage", ".fleet-card", ".ask", ".slide",
         ".contact-method", ".contact-form", ".trip-data", ".story-idea", ".shot", ".boat-options-section"
     ].join(",");
+    // Headings rise into place from behind their own top edge.
+    var RISE = [".deck h2", ".routes h2", ".terms h2", ".whole h2", ".extras h2", ".boat-trips h2", ".boat-charter-banner h2", ".ask h2", ".section-header-compact h2"].join(",");
     var seen = new WeakSet();
     var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
@@ -17,16 +19,17 @@
             var t = e.target;
             io.unobserve(t);
             t.classList.add("is-in");
-            setTimeout(function () { t.classList.remove("ease-in", "is-in"); }, 900);
+            setTimeout(function () { t.classList.remove("ease-in", "rise", "is-in"); }, 1300);
         });
     }, { rootMargin: "0px 0px -6% 0px" });
     function scan() {
-        document.querySelectorAll(PICK).forEach(function (el) {
+        document.querySelectorAll(PICK + "," + RISE).forEach(function (el) {
             if (seen.has(el)) return;
             seen.add(el);
             // Anything already on screen just stays there.
             if (el.getBoundingClientRect().top < window.innerHeight * 0.9) return;
             el.classList.add("ease-in");
+            if (el.matches(RISE)) el.classList.add("rise");
             io.observe(el);
         });
     }

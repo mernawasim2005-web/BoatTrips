@@ -4,15 +4,29 @@
     var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     /* One trip at a time. The tab along the bottom fills up while its photo is on
-       screen. Moves on by itself every 7 seconds until someone picks or pauses. */
+       screen. Moves on by itself every 8 seconds until someone picks or pauses. */
     var lead = document.getElementById("lead"), tabs = document.getElementById("lead-tabs"), pause = document.getElementById("lead-pause");
     var paused = calm.matches, startX = null, startY = 0;
     var all = function (selector) { return Array.prototype.slice.call(lead.querySelectorAll(selector)); };
 
+    // A film only loads and plays while it is the one on screen.
+    function run(film, on) {
+        if (!on || paused || lead.classList.contains("is-off")) return film.pause();
+        film.muted = true;
+        film.playbackRate = 0.6;
+        var going = film.play();
+        if (going) going.catch(function () { /* The still photo stays instead. */ });
+    }
+    function films() { all(".lead-slide").forEach(function (s) { var f = s.querySelector("video"); if (f) run(f, s.classList.contains("is-on")); }); }
+
     function show(i) {
         var slides = all(".lead-slide");
         i = (i + slides.length) % slides.length;
-        slides.forEach(function (s, n) { s.classList.toggle("is-on", n === i); });
+        slides.forEach(function (s, n) {
+            s.classList.toggle("is-on", n === i);
+            var film = s.querySelector("video");
+            if (film) run(film, n === i);
+        });
         all(".lead-tabs button").forEach(function (b, n) {
             b.setAttribute("aria-pressed", String(n === i));
             if (n === i && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: b.offsetLeft - 22, behavior: calm.matches ? "auto" : "smooth" });
@@ -22,12 +36,13 @@
     function setPaused(on) {
         paused = on;
         lead.classList.toggle("is-paused", on);
+        films();
         pause.textContent = on ? "Play" : "Pause";
         pause.setAttribute("aria-label", on ? "Play the changing photos" : "Pause the changing photos");
     }
     tabs.addEventListener("click", function (e) {
         var b = e.target.closest("button");
-        if (b) { show(all(".lead-tabs button").indexOf(b)); setPaused(true); }
+        if (b) { setPaused(true); show(all(".lead-tabs button").indexOf(b)); }
     });
     // The filling line is the clock, so what you see and when it moves always agree.
     tabs.addEventListener("animationend", function (e) { if (e.animationName === "lead-fill" && !paused) show(now() + 1); });
@@ -42,7 +57,7 @@
         if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { show(now() + (dx < 0 ? 1 : -1)); setPaused(true); }
     }, { passive: true });
     document.addEventListener("lead-changed", function () { show(0); });
-    new IntersectionObserver(function (seen) { lead.classList.toggle("is-off", !seen[0].isIntersecting); }).observe(lead);
+    new IntersectionObserver(function (seen) { lead.classList.toggle("is-off", !seen[0].isIntersecting); films(); }).observe(lead);
     setPaused(paused);
 
     /* The boats: drag, swipe or use the arrows. */

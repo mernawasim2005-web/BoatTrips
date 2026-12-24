@@ -865,3 +865,96 @@ body:has(.bar.is-solid:not(.is-away)) .subbar{top:var(--bar)}
   .charter.wide{height:88vw}.action-bar .pill{min-height:50px!important}
   .contact-top .pill{width:100%}
 }
+
+/* ==========================================================================
+   Quieter and slower: fewer marks on the page, more room, photos that open
+   as you reach them, and names that rise into place.
+   ========================================================================== */
+
+/* Home: the opening */
+.lead-slide>:is(img,video){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lead-slide>img+img{opacity:0}
+.lead-slide::after{background:linear-gradient(rgba(8,14,22,.4),rgba(8,14,22,.22) 45%,rgba(8,14,22,.56))}
+.lead-slide{transition:opacity 1.4s ease,visibility 0s 1.4s}.lead-slide.is-on{transition:opacity 1.4s ease}
+.lead h2{font-size:clamp(50px,9.6vw,164px);letter-spacing:-.045em!important}
+.lead-text{inset:0 var(--pad) 70px}
+.lead-text .pill{margin-top:clamp(20px,2.2vw,34px);font-size:13px!important;font-weight:500!important;letter-spacing:.06em;text-transform:uppercase}
+.lead-tabs{gap:6px}
+.lead-tabs button,.lead-tabs button[aria-pressed=true]{display:flex;align-items:center;justify-content:center;min-width:158px;height:62px;padding:0 20px;border-radius:0;background:rgba(10,16,24,.46);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px;font-weight:500;letter-spacing:.07em;text-transform:uppercase;text-align:center}
+.lead-tabs button:hover{background:rgba(10,16,24,.66)}
+.lead-tabs button span{position:relative;z-index:1}
+.lead-tabs button::after{inset:0;height:auto;background:rgba(255,255,255,.2)}
+.lead-tabs button[aria-pressed=true]::after{animation-duration:8s}
+.lead.is-paused .lead-tabs button[aria-pressed=true]::after{animation:none;transform:none}
+
+/* Home: the boats and the trips */
+.deck{padding-block:clamp(72px,8vw,132px)}
+.deck h2,.routes h2{max-width:none}.deck-head p#fleet-line{margin:16px 0 0;color:#2f3e49;font-size:17px}
+.cards h3,.slide h3{display:flex;align-items:center;justify-content:space-between;gap:16px}
+:is(.cards,.slide) h3::after{content:"";flex:none;width:24px;height:13px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;transition:translate .5s var(--ease)}
+.cards p,.slide p{margin-bottom:0}
+.cards .ph,.slide .ph{overflow:hidden}.cards .ph img,.slide .ph img{transition:scale 1.6s var(--ease)}
+@media(hover:hover){:is(.cards,.slide) a:hover h3::after{translate:5px 0}:is(.cards,.slide) a:hover .ph img{scale:1.045}}
+.routes{padding-block:clamp(88px,11vw,184px)}.terms{padding-block:clamp(84px,10vw,164px)}
+.whole-full figure{height:min(100svh,1000px)}
+
+/* A boat: one full photo, then the rest of its photos, large */
+.boat-detail-page:not(:has(.boat-main-image-wrap)) .bar:not(.is-solid,.is-open){background:#fff;color:var(--navy);border-color:rgba(10,28,42,.12)}
+.boat-detail-page:not(:has(.boat-main-image-wrap)) .bar:not(.is-solid,.is-open) .lg-white{opacity:0}
+.boat-detail-page:not(:has(.boat-main-image-wrap)) .bar:not(.is-solid,.is-open) .lg-navy{opacity:1}
+.boat-detail-page:not(:has(.boat-main-image-wrap)) #boat-detail-root{padding-top:calc(var(--bar) + 60px)}
+.boat-detail-page .boat-main-image-wrap{height:calc(100svh - 62px)!important;min-height:520px;max-height:1100px}
+.boat-detail-page .boat-main-image-wrap::after{background:linear-gradient(rgba(6,18,28,.46),rgba(6,18,28,0) 26%,rgba(6,18,28,0) 50%,rgba(6,18,28,.66))}
+.boat-detail-page .boat-title{letter-spacing:-.045em!important;font-size:clamp(52px,9.6vw,164px)!important}
+.boat-detail-page .boat-thumbs-row{gap:6px!important;overflow:visible!important;background:none!important}
+.boat-detail-page .boat-thumb-item,.boat-detail-page .boat-thumb-item:is(.active,:hover){position:relative;width:52px!important;height:44px!important;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;opacity:1!important;cursor:pointer}
+.boat-detail-page .boat-thumb-item::after{content:"";position:absolute;inset:auto 0 12px;height:1px;background:rgba(255,255,255,.62);transition:height .3s,background-color .3s}
+.boat-detail-page .boat-thumb-item:hover::after{background:#fff}.boat-detail-page .boat-thumb-item.active::after{height:3px;background:#fff}
+.boat-detail-page .boat-thumb-item:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2.2vw,32px);padding-bottom:clamp(64px,8vw,132px);background:#fff}
+.plate{margin:0}.plate .ph{display:block;overflow:hidden;aspect-ratio:1}.plate .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.plate.full{grid-column:1/-1;margin:0 calc(-1*var(--pad))}.plate.full .ph{aspect-ratio:auto;height:min(100svh,1000px)}
+.plates.is-even .plate:last-child:not(.full){grid-column:2}
+#photos{scroll-margin-top:62px}
+.boat-detail-page .boat-charter-banner{padding-block:clamp(88px,11vw,184px)!important}
+
+/* Movement, only for people who have not asked for less of it */
+@media(prefers-reduced-motion:no-preference){
+  .lead-slide.is-on>:is(img,video){animation:push 9s linear both}
+  .lead-slide.is-on>img+img{animation:push 9s linear both,cut 8s linear both}
+  .lead.is-paused .lead-slide>:is(img,video),.lead.is-off .lead-slide>:is(img,video){animation-play-state:paused!important}
+  .lead-slide.is-on h2{animation:rise 1.2s var(--ease) .15s both}.lead-slide.is-on .pill{animation:appear .9s ease .75s both}
+  .ease-in.rise{opacity:1;translate:0 100%;clip-path:inset(-10% 0 100% 0);transition:translate 1.1s var(--ease),clip-path 1.1s var(--ease)}
+  .ease-in.rise.is-in{translate:none;clip-path:inset(-10% 0 -12% 0)}
+  @supports(animation-timeline:view()){
+    .boat-detail-page .boat-main-image-wrap,.trip-page .opener{animation:narrow linear both;animation-timeline:scroll(root);animation-range:0 95svh}
+    .boat-detail-page .boat-title{animation:sink linear both;animation-timeline:scroll(root);animation-range:0 55svh}
+    .shot.wide .ph,.plate.full .ph,.whole-full figure{animation:open-up linear both;animation-timeline:view();animation-range:entry 0% entry 95%}
+    .shot.wide .ph img,.plate.full .ph img,.whole-full figure img{animation:settle-in linear both;animation-timeline:view();animation-range:cover 0% cover 100%}
+  }
+}
+@keyframes push{from{transform:none}to{transform:scale(1.07)}}
+@keyframes cut{0%,46%{opacity:0}62%,100%{opacity:1}}
+@keyframes rise{from{translate:0 100%;clip-path:inset(-10% 0 100% 0)}to{translate:none;clip-path:inset(-10% 0 -12% 0)}}
+@keyframes appear{from{opacity:0}to{opacity:1}}
+@keyframes narrow{to{clip-path:inset(0 2.4vw)}}
+@keyframes sink{to{translate:0 130%}}
+@keyframes open-up{from{clip-path:inset(9% 6%)}to{clip-path:inset(0)}}
+@keyframes settle-in{from{transform:scale(1.1)}to{transform:none}}
+
+@media(max-width:1100px) and (min-width:701px){.lead-tabs button,.lead-tabs button[aria-pressed=true]{min-width:0;height:54px;padding:0 16px}}
+@media(max-width:700px){
+  .lead h2{font-size:clamp(46px,15.2vw,84px)}.lead-slide:has(h2) h2{font-size:min(15.2vw,84px)}
+  .lead-text{inset:0 var(--pad) 70px}
+  .lead-tabs button,.lead-tabs button[aria-pressed=true]{min-width:124px;height:50px;padding:0 16px}
+  .cards h3,.slide h3{margin-top:18px}
+  .boat-detail-page .boat-main-image-wrap{height:80svh!important;min-height:460px}
+  .boat-detail-page .boat-title{bottom:74px;font-size:clamp(50px,16vw,88px)!important}
+  .boat-detail-page .boat-thumbs-row{position:absolute;inset:auto var(--pad) 14px!important;display:flex!important;padding:0!important;overflow:visible!important}
+  .boat-detail-page .boat-thumb-item,.boat-detail-page .boat-thumb-item:is(.active,:hover){flex:1 1 0;width:auto!important}
+  .plates{padding-bottom:56px}.plate .ph{aspect-ratio:4/5}.plate.full .ph{height:auto;aspect-ratio:4/5}
+  .whole-full figure{height:92svh}
+}
+.whole-full figure::after{background:linear-gradient(rgba(6,18,28,.06),rgba(6,18,28,.12) 45%,rgba(6,18,28,.74))}
+.slide h3{width:100%}
+@media(min-width:701px){.boat-detail-page .boat-action-buttons{display:block!important}.boat-detail-page .boat-inquire-btn{display:inline-flex!important;width:auto!important;flex:none!important}}

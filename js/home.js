@@ -4,8 +4,8 @@
 import { collection, getDocs } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "../firebase.js";
 import { best, responsiveAttrs } from "./img-srcset.js";
-import { noteFor, inWords, capital } from "./boat-notes.js?v=1";
-import { cardFor, tripRange } from "./trip-stories.js?v=2";
+import { noteFor, inWords, capital } from "./boat-notes.js?v=2";
+import { cardFor, tripRange } from "./trip-stories.js?v=3";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 const photo = (p) => {
@@ -23,15 +23,17 @@ const fromPrice = (t) => { const prices = pricesOf(t); return prices.length ? `F
 function tripSlide({ id, ...t }, i) {
     const card = cardFor(id, t);
     const img = photo(card.cover || t.background || t.gallery?.[0]?.image || t.boatOptions?.[0]?.images?.[0]);
-    return `<article class="lead-slide${i ? "" : " is-on"}">
-        <img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 900px) 250vw, 100vw")} alt=""${card.at ? ` style="object-position:${card.at}"` : ""}${i ? ' loading="lazy" fetchpriority="low"' : ""} decoding="async" ${soon}>
-        <div class="lead-text"><h2>${esc(card.title)}</h2>${fromPrice(t) ? `<p>${fromPrice(t)} per person</p>` : ""}<a class="pill pill-light" href="trips-details.html?id=${encodeURIComponent(id)}" aria-label="See the ${esc(card.title)} trip">See this trip</a></div></article>`;
+    const at = card.at ? ` style="object-position:${card.at}"` : "";
+    const shot = (src, style = "") => `<img src="${esc(src)}"${responsiveAttrs(src, "(max-width: 900px) 250vw, 100vw")} alt=""${style} loading="lazy" fetchpriority="low" decoding="async" ${soon}>`;
+    const shots = card.film
+        ? `<video src="${esc(card.film)}" poster="${esc(photo(card.still))}" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>`
+        : shot(img, at) + (card.then ? shot(photo(card.then)) : "");
+    return `<article class="lead-slide${i ? "" : " is-on"}">${shots}
+        <div class="lead-text"><h2>${esc(card.title)}</h2><a class="pill pill-light" href="trips-details.html?id=${encodeURIComponent(id)}" aria-label="Discover the ${esc(card.title)} trip">Discover more</a></div></article>`;
 }
 
 function tripTab({ id, ...t }, i) {
-    const card = cardFor(id, t);
-    const img = photo(card.cover || t.background || t.gallery?.[0]?.image || t.boatOptions?.[0]?.images?.[0]);
-    return `<button type="button" aria-pressed="${!i}"><img src="${esc(img.replace(/^(photos\/.+)\.webp$/, "$1-900.webp"))}" alt="" decoding="async" ${soon}><span>${esc(card.title)}</span></button>`;
+    return `<button type="button" aria-pressed="${!i}"><span>${esc(cardFor(id, t).title)}</span></button>`;
 }
 
 function tripRow({ id, ...t }) {
@@ -42,7 +44,7 @@ function boatCard({ id, ...b }) {
     const img = photo(noteFor(id, b).photo);
     return `<li><a href="boat-details.html?id=${encodeURIComponent(id)}">
         <span class="ph"><img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 700px) 200vw, 50vw")} alt="" loading="lazy" decoding="async" ${soon}></span>
-        <h3>${esc(b.name)}</h3><p>${b.capacity ? `Up to ${esc(b.capacity)} guests` : ""}</p><span class="pill">View boat</span></a></li>`;
+        <h3>${esc(b.name)}</h3><p>${b.capacity ? `Up to ${esc(b.capacity)} guests` : ""}</p></a></li>`;
 }
 
 // "Diving, 400 to 450 EGP per person." for every paid extra, from the trips themselves.
@@ -75,15 +77,15 @@ async function load(name, el, render, keep = () => true, order = () => 0) {
 }
 
 const say = (id, text) => { if (text) document.getElementById(id).textContent = text; };
-// White Island and Sunset lead; anything new follows in the order it was added.
-const LEAD = ["bqaOk5yTJHpBYngbUC1d", "IYmGSTzFiECnJjbFY9PP"];
+// Sunset and White Island lead; anything new follows in the order it was added.
+const LEAD = ["IYmGSTzFiECnJjbFY9PP", "bqaOk5yTJHpBYngbUC1d"];
 const rank = (t) => (LEAD.includes(t.id) ? LEAD.indexOf(t.id) : LEAD.length);
 
 load("trips", document.getElementById("home-trips"), tripRow, undefined, (a, b) => rank(a) - rank(b)).then((trips) => {
     // The opening already shows these trips. Only draw it again if something has changed.
     const slides = document.getElementById("lead-slides"), fresh = document.createElement("div");
     fresh.innerHTML = trips.map(tripSlide).join("");
-    const gist = (el) => [...el.querySelectorAll("img, a, h2, p")].map((x) => x.getAttribute("src") || x.getAttribute("href") || x.textContent).join("|");
+    const gist = (el) => [...el.querySelectorAll("img, video, a, h2")].map((x) => x.getAttribute("src") || x.getAttribute("href") || x.textContent).join("|");
     if (trips.length && gist(fresh) !== gist(slides)) {
         slides.innerHTML = fresh.innerHTML;
         document.getElementById("lead-tabs").innerHTML = trips.map(tripTab).join("");
@@ -96,5 +98,5 @@ load("trips", document.getElementById("home-trips"), tripRow, undefined, (a, b) 
 });
 load("boats", document.getElementById("home-boats"), boatCard, (b) => b.status !== "out_of_service").then((boats) => {
     document.dispatchEvent(new Event("deck-changed"));
-    if (boats.length) say("fleet-line", `${capital(inWords(boats.length))} ${boats.length === 1 ? "boat" : "boats"} in Hurghada. ${boats.length === 1 ? "Come aboard." : "Pick yours."}`);
+    if (boats.length) say("fleet-line", `${capital(inWords(boats.length))} ${boats.length === 1 ? "boat" : "boats"} in Hurghada`);
 });

@@ -4,7 +4,7 @@ import { onAuthStateChanged }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=2";
+import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=3";
 import { cleanPhone } from "./js/phone.js?v=1";
 
 

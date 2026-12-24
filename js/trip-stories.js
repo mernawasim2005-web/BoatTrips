@@ -22,6 +22,7 @@ const STORIES = {
         name: "Snorkeling / White island Trip",
         was: ["🌊 Snorkeling Adventure", "🤿 Discover the Red Sea", "🐬 Dolphin House"],
         title: "White Island",
+        then: "boat1_2.jpeg",
         hours: 4,
         line: "Four hours of clear shallows and white sand.",
         idea: "We go for the water: pale, shallow and easy to swim in. There is time to snorkel, time to do nothing, and a look for dolphins along the way.",
@@ -36,6 +37,7 @@ const STORIES = {
         name: "Fishing Trip",
         was: [],
         title: "Fishing",
+        then: "boat2_2.jpeg",
         hours: 6,
         cover: { was: "fishing_trip", now: "boat2_1.jpeg", at: "50% 100%" },
         line: "Six hours on open water with a line down.",
@@ -52,6 +54,7 @@ const STORIES = {
         name: "Sunset Trip",
         was: ["Prime viewing position", "Calm evening waters", "The wind takes over"],
         title: "Sunset",
+        film: { src: "trips-waves-video.mp4", still: "images/trips-poster.jpg" },
         hours: 2,
         cover: { was: "sunset_trip", now: "sunset_2.jpeg", card: "sunset_1.jpeg" },
         line: "Two hours on calm evening water.",
@@ -67,6 +70,7 @@ const STORIES = {
         name: "Transportation Trip",
         was: [],
         title: "Transportation",
+        then: "boat3_1.jpeg",
         hours: 6,
         cover: { was: "", now: "prince1_4.jpeg", at: "50% 20%" },
         line: "Six hours with a boat and crew.",
@@ -94,6 +98,9 @@ export function cardFor(id, trip) {
         line: story && same(trip.name, story.name) && hoursOf(trip) === story.hours ? story.line : "",
         cover: ours ? ours.now : "",
         card: ours ? ours.card || ours.now : "",
+        then: story && same(trip.name, story.name) ? story.then || "" : "", // second photo in the opening on Home
+        film: ours && story.film ? story.film.src : "",
+        still: ours && story.film ? story.film.still : "",
         at: ours?.at || "" // which part of the cover stays in view behind a title
     };
 }

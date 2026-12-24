@@ -2,8 +2,8 @@ import { doc, getDoc, collection, getDocs }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { noteFor } from "./js/boat-notes.js?v=1";
-import { cardFor } from "./js/trip-stories.js?v=2";
+import { noteFor, inOrder, isPractical } from "./js/boat-notes.js?v=2";
+import { cardFor } from "./js/trip-stories.js?v=3";
 
 const root = document.getElementById("boat-detail-root");
 
@@ -98,6 +98,10 @@ function renderBoat(id, boat, trips) {
         images = ["images/boat1.jpeg"];
     }
 
+    images = inOrder(id, boat, images);
+    // The rest of the photos, large, further down the page.
+    const plates = images.slice(1).filter((image) => !isPractical(image));
+
     const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 300vw, 64vw") }));
 
     // Only what is recorded for this boat. Nothing is shown when nothing is known.
@@ -160,9 +164,7 @@ function renderBoat(id, boat, trips) {
                     ${images.length > 1 ? `
                         <div class="boat-thumbs-row" id="boat-thumbs-row" role="tablist" aria-label="Boat photos">
                             ${images.map((img, idx) => `
-                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1}">
-                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="${escapeHtml(boat.name)} thumbnail ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
-                                </button>
+                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1} of ${images.length}"></button>
                             `).join("")}
                         </div>
                     ` : ""}
@@ -171,9 +173,10 @@ function renderBoat(id, boat, trips) {
                 <nav class="subbar" aria-label="On this page">
                     <strong>${escapeHtml(boat.name || "Boat")}</strong>
                     <a href="#overview">Overview</a>
+                    ${plates.length ? '<a href="#photos">Photos</a>' : ""}
                     ${facilities.length ? '<a href="#on-board">On board</a>' : ""}
                     ${relevantTrips.length ? '<a href="#trips">Trips</a>' : ""}
-                    <a class="pill pill-solid" href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+                    <a class="pill pill-solid" href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener">Enquire now</a>
                 </nav>
 
                 <!-- Summary -->
@@ -216,13 +219,15 @@ function renderBoat(id, boat, trips) {
                     <!-- Action Buttons -->
                     <div class="boat-action-buttons">
                         <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn boat-inquire-btn">
-                            Inquire &amp; Book via WhatsApp
+                            Enquire on WhatsApp
                         </a>
                     </div>
                 </div>
             </section>
 
-            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
+            ${plates.length ? `<section class="plates${plates.length % 2 ? "" : " is-even"}" id="photos" aria-label="Photos">
+                ${plates.map((image, i) => `<figure class="plate${i ? "" : " full"}"><span class="ph"><img src="${escapeHtml(best(image))}"${responsiveAttrs(image, i ? "(max-width: 700px) 200vw, 70vw" : "(max-width: 900px) 300vw, 100vw")} alt="" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></span></figure>`).join("")}
+            </section>` : ""}
 
             ${facilities.length ? `<section class="boat-facilities-section" id="on-board">
                 <div class="section-header-compact">
@@ -252,17 +257,17 @@ function renderBoat(id, boat, trips) {
                         <span class="voyage-text"><h3>${escapeHtml(card.title)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
                     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
                         <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async"></span>
-                        <h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
+                        <h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(facts)}</p></a></li>`;
                 }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
             </section>` : ""}
 
             <!-- Final Inquiry Banner -->
             <section class="boat-charter-banner">
                 <div class="banner-inner">
-                    <h2>Take ${escapeHtml(boat.name || "this boat")} out</h2>
+                    <h2>Charter ${escapeHtml(boat.name || "this boat")}</h2>
                     <p>Send us your date and how many you are, and we will help you plan the day.</p>
                     <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
-                        Chat on WhatsApp (0127 273 5606)
+                        Enquire on WhatsApp
                     </a>
                 </div>
             </section>

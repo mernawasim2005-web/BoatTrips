@@ -3,7 +3,7 @@ import { collection, getDocs }
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { noteFor, inWords, capital } from "./js/boat-notes.js?v=1";
+import { noteFor, inOrder, inWords, capital } from "./js/boat-notes.js?v=2";
 
 const fleetContainer = document.getElementById("fleet-container");
 const standaloneBoatsPage = fleetContainer?.dataset.standalone === "true";
@@ -67,6 +67,8 @@ try {
             } else {
                 images = ["images/boat1.jpeg"];
             }
+
+            images = inOrder(boat.id, boat, images);
 
             const imagesHTML = images.map((img, i) => `
                 <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 300vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
