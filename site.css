@@ -348,7 +348,7 @@ body :is(.contact-form button,.account-submit,.account-secondary-btn,#booking-fo
 .trip-page .selected-boat-box{border-bottom:1px solid var(--line)!important;padding:0 0 16px!important}
 .trip-page .addon-item{border-top:1px solid var(--line)!important}
 .trip-page .addon-image{border-radius:0!important}
-.trip-page #booking-form .addon-people-count{min-height:36px!important;height:36px!important}
+.trip-page #booking-form .addon-people-count{min-width:72px!important;min-height:36px!important;height:36px!important}
 .trip-page #booking-form :is(strong,.addon-people-label,.booking-account-hint a){color:var(--navy)!important}
 .trip-page #booking-form :is(strong,label,h4){font-weight:500!important}
 

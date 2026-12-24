@@ -5,6 +5,7 @@ from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
 import { storyFor, extrasFor } from "./js/trip-stories.js?v=1";
+import { cleanPhone } from "./js/phone.js?v=1";
 
 
 const tripId = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
@@ -310,8 +311,15 @@ if (!tripId) {
 
                     <label>
                         Your Name:
-                        <input type="text" id="customer-name" placeholder="Enter your full name" required>
+                        <input type="text" id="customer-name" placeholder="Enter your full name" autocomplete="name" required>
                     </label>
+
+                    <label>
+                        WhatsApp Number:
+                        <input type="tel" id="customer-phone" placeholder="0100 123 4567" autocomplete="tel" maxlength="30" aria-describedby="phone-hint" required>
+                    </label>
+
+                    <p class="booking-account-hint" id="phone-hint">We use it to confirm your booking. Outside Egypt, start with your country code, like +44.</p>
 
                     <p class="booking-account-hint" id="booking-account-hint"></p>
 
@@ -645,6 +653,17 @@ if (!tripId) {
                     return;
                 }
 
+                const phoneInput = document.getElementById("customer-phone");
+                const customerPhone = cleanPhone(phoneInput.value);
+
+                if (!customerPhone) {
+                    alert(phoneInput.value.trim()
+                        ? "Please check your WhatsApp number. If it is not an Egyptian mobile, start with your country code, like +44."
+                        : "Please enter your WhatsApp number so we can confirm your booking.");
+                    phoneInput.focus();
+                    return;
+                }
+
                 const peopleCount = parseInt(document.getElementById("people-count").value) || 1;
                 let total = selectedBoat.price * peopleCount;
 
@@ -699,6 +718,7 @@ if (!tripId) {
 
                     const bookingRef = await addDoc(collection(db, "bookings"), {
                         customerName: customerName,
+                        customerPhone: customerPhone,
                         customerEmail: currentUser ? currentUser.email || null : null,
                         customerUid: currentUser ? currentUser.uid : null,
                         tripId: tripId,
@@ -745,6 +765,7 @@ if (!tripId) {
 
                 let message = `Hello, I would like to book the following trip:\n\n`;
                 message += `Name: ${customerName}\n`;
+                message += `WhatsApp: ${customerPhone}\n`;
                 message += `Trip: ${trip.name}\n`;
                 message += `Boat: ${selectedBoat.boatName}\n`;
                 message += `Date: ${scheduleText}\n`;
