@@ -1,35 +1,71 @@
-/* Home page: pointing at a boat's name shows that boat and says one thing about it. */
+/* Home page: the full-screen trips at the top, and the row of boats under them. */
 (function () {
     "use strict";
-    var list = document.getElementById("home-boats"), big = document.getElementById("boat-photo");
-    var caption = document.getElementById("boat-caption");
-    if (!list || !big) return;
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    function show(a) {
-        var src = a.dataset.photo, next = new Image();
-        next.alt = a.querySelector(".boat-name").textContent;
-        next.onerror = function () { next.onerror = null; next.src = "images/photo-soon.svg"; };
-        // Load the next photo first, then let it fade in over the current one.
-        next.onload = function () {
-            if (!a.classList.contains("is-on")) return;
-            var old = big;
-            big = next; old.removeAttribute("id"); next.id = "boat-photo";
-            old.parentNode.append(next);
-            setTimeout(function () { old.remove(); }, 500);
-            var name = document.createElement("strong");
-            name.textContent = next.alt;
-            caption.replaceChildren(name, " " + (a.dataset.note || ""));
-        };
-        next.src = src;
+    /* One trip at a time. The tab along the bottom fills up while its photo is on
+       screen. Moves on by itself every 7 seconds until someone picks or pauses. */
+    var lead = document.getElementById("lead"), tabs = document.getElementById("lead-tabs"), pause = document.getElementById("lead-pause");
+    var paused = calm.matches, startX = null, startY = 0;
+    var all = function (selector) { return Array.prototype.slice.call(lead.querySelectorAll(selector)); };
+
+    function show(i) {
+        var slides = all(".lead-slide");
+        i = (i + slides.length) % slides.length;
+        slides.forEach(function (s, n) { s.classList.toggle("is-on", n === i); });
+        all(".lead-tabs button").forEach(function (b, n) {
+            b.setAttribute("aria-pressed", String(n === i));
+            if (n === i && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: b.offsetLeft - 22, behavior: calm.matches ? "auto" : "smooth" });
+        });
     }
-    function pick(e) {
-        if (e.pointerType === "touch") return; // on a phone a tap opens the boat
-        var a = e.target.closest && e.target.closest("a[data-photo]");
-        if (!a || a.classList.contains("is-on")) return;
-        list.querySelectorAll(".is-on").forEach(function (x) { x.classList.remove("is-on"); });
-        a.classList.add("is-on");
-        show(a);
+    function now() { return all(".lead-slide").findIndex(function (s) { return s.classList.contains("is-on"); }); }
+    function setPaused(on) {
+        paused = on;
+        lead.classList.toggle("is-paused", on);
+        pause.textContent = on ? "Play" : "Pause";
+        pause.setAttribute("aria-label", on ? "Play the changing photos" : "Pause the changing photos");
     }
-    list.addEventListener("pointerover", pick);
-    list.addEventListener("focusin", pick);
+    tabs.addEventListener("click", function (e) {
+        var b = e.target.closest("button");
+        if (b) { show(all(".lead-tabs button").indexOf(b)); setPaused(true); }
+    });
+    // The filling line is the clock, so what you see and when it moves always agree.
+    tabs.addEventListener("animationend", function (e) { if (e.animationName === "lead-fill" && !paused) show(now() + 1); });
+    pause.addEventListener("click", function () { setPaused(!paused); });
+    lead.addEventListener("focusin", function (e) { if (e.target.matches(".lead-text a:focus-visible")) setPaused(true); });
+    lead.addEventListener("touchstart", function (e) {
+        startX = e.target.closest(".lead-foot") ? null : e.touches[0].clientX; startY = e.touches[0].clientY;
+    }, { passive: true });
+    lead.addEventListener("touchend", function (e) {
+        if (startX === null) return;
+        var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { show(now() + (dx < 0 ? 1 : -1)); setPaused(true); }
+    }, { passive: true });
+    document.addEventListener("lead-changed", function () { show(0); });
+    new IntersectionObserver(function (seen) { lead.classList.toggle("is-off", !seen[0].isIntersecting); }).observe(lead);
+    setPaused(paused);
+
+    /* The boats: drag, swipe or use the arrows. */
+    var row = document.getElementById("home-boats"), next = document.getElementById("deck-next"), prev = document.getElementById("deck-prev");
+    var two = function (n) { return (n < 10 ? "0" : "") + n; };
+    function count() {
+        var cards = row.children, step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
+        var end = row.scrollWidth - row.clientWidth, atEnd = row.scrollLeft >= end - 4;
+        var i = atEnd ? cards.length : Math.min(cards.length, Math.round(row.scrollLeft / step) + 1);
+        document.getElementById("deck-now").textContent = two(i);
+        document.getElementById("deck-all").textContent = two(cards.length);
+        document.getElementById("deck-line").style.width = (i / cards.length) * 100 + "%";
+        prev.disabled = row.scrollLeft < 4;
+        next.disabled = atEnd;
+    }
+    function move(way) {
+        var step = row.children.length > 1 ? row.children[1].offsetLeft - row.children[0].offsetLeft : row.clientWidth;
+        row.scrollBy({ left: way * step * Math.max(1, Math.floor(row.clientWidth / step) - 1), behavior: calm.matches ? "auto" : "smooth" });
+    }
+    next.addEventListener("click", function () { move(1); });
+    prev.addEventListener("click", function () { move(-1); });
+    row.addEventListener("scroll", function () { requestAnimationFrame(count); }, { passive: true });
+    window.addEventListener("resize", count);
+    document.addEventListener("deck-changed", count);
+    count();
 })();

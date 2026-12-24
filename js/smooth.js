@@ -7,7 +7,7 @@
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     var PICK = [
-        ".days li", ".terms dl > div", ".whole > *", ".crew li", ".voyage", ".fleet-card", ".ask", ".slide",
+        ".routes li", ".terms dl > div", ".whole:not(.whole-full) > *", ".voyage", ".fleet-card", ".ask", ".slide",
         ".contact-method", ".contact-form", ".trip-data", ".story-idea", ".shot", ".boat-options-section"
     ].join(",");
     var seen = new WeakSet();

@@ -320,11 +320,11 @@ function queueRefresh() {
 }
 
 function paintNavCount() {
-    const badge = document.getElementById("nav-waiting");
-    if (!badge) return;
     const waiting = (store.bookings || []).filter((booking) => bookingView(booking) === "waiting").length;
-    badge.textContent = waiting;
-    badge.hidden = waiting === 0;
+    document.querySelectorAll(".waiting-count").forEach((badge) => {
+        badge.textContent = waiting;
+        badge.hidden = waiting === 0;
+    });
     document.title = waiting ? `(${waiting}) Bahara Dashboard` : "Bahara Dashboard";
 }
 
@@ -2491,7 +2491,7 @@ function moneyTable(title, nameLabel, rows) {
                 <div class="table-wrap"><table>
                     <thead><tr><th scope="col">${nameLabel}</th><th scope="col">Revenue</th><th scope="col">Cost</th><th scope="col">Profit</th><th scope="col">Margin</th></tr></thead>
                     <tbody>${rows.map(([name, data]) => `
-                        <tr><th scope="row">${escapeHtml(name)}</th><td>${money(data.revenue)}</td><td>${money(data.cost)}</td><td>${money(data.revenue - data.cost)}</td><td>${data.revenue > 0 ? Math.round((data.revenue - data.cost) / data.revenue * 100) : 0}%</td></tr>
+                        <tr><th scope="row">${escapeHtml(name)}</th><td data-label="Revenue">${money(data.revenue)}</td><td data-label="Cost">${money(data.cost)}</td><td data-label="Profit">${money(data.revenue - data.cost)}</td><td data-label="Margin">${data.revenue > 0 ? Math.round((data.revenue - data.cost) / data.revenue * 100) : 0}%</td></tr>
                     `).join("")}</tbody>
                 </table></div>
             ` : `<p class="quiet">No data yet.</p>`}

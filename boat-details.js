@@ -149,6 +149,7 @@ function renderBoat(id, boat, trips) {
                 <div class="boat-gallery-block">
                     <div class="boat-main-image-wrap">
                         <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name)}" class="boat-main-image" fetchpriority="high">
+                        <h1 class="boat-title">${escapeHtml(boat.name || "Red Sea Boat")}</h1>
                         <span class="boat-status-tag ${statusClass}">${escapeHtml(statusLabel)}</span>
                         ${images.length > 1 ? `
                             <button id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
@@ -167,11 +168,17 @@ function renderBoat(id, boat, trips) {
                     ` : ""}
                 </div>
 
-                <!-- Summary Right -->
-                <div class="boat-summary-card">
-                    <span class="boat-summary-eyebrow">Bahara fleet</span>
-                    <h1 class="boat-title">${escapeHtml(boat.name || "Red Sea Boat")}</h1>
+                <nav class="subbar" aria-label="On this page">
+                    <strong>${escapeHtml(boat.name || "Boat")}</strong>
+                    <a href="#overview">Overview</a>
+                    ${facilities.length ? '<a href="#on-board">On board</a>' : ""}
+                    ${relevantTrips.length ? '<a href="#trips">Trips</a>' : ""}
+                    <a class="pill pill-solid" href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener">Ask on WhatsApp</a>
+                </nav>
 
+                <!-- Summary -->
+                <div class="boat-summary-card depth" id="overview">
+                    <span class="boat-summary-eyebrow">Bahara fleet</span>
                     <div class="boat-badge-row">
                         ${guests ? `<span class="boat-pill-badge capacity-pill">${escapeHtml(guests)}</span>` : ""}
                         ${boat.length ? `<span class="boat-pill-badge">${escapeHtml(boat.length)}</span>` : ""}
@@ -217,7 +224,7 @@ function renderBoat(id, boat, trips) {
 
             ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
-            ${facilities.length ? `<section class="boat-facilities-section">
+            ${facilities.length ? `<section class="boat-facilities-section" id="on-board">
                 <div class="section-header-compact">
                     <h2>On board</h2>
                 </div>
@@ -233,7 +240,7 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>` : ""}
 
-            ${relevantTrips.length ? `<section class="boat-trips">
+            ${relevantTrips.length ? `<section class="boat-trips" id="trips">
                 <h2>${runsTrips ? `Trips on ${escapeHtml(boat.name || "this boat")}` : "Our trips"}</h2>
                 ${relevantTrips.length > 1 ? '<ul class="rail">' : ""}${relevantTrips.map((t) => {
                     const mine = (t.boatOptions || []).find((o) => String(o.boatId || o.id || "") === id);

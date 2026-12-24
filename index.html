@@ -20,7 +20,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=4">
+    <link rel="stylesheet" href="site.css?v=8">
 </head>
 
 <body class="home-page">
@@ -31,6 +31,7 @@
                 <a href="trips.html">Trips</a>
                 <a href="fleet.html">Our Fleet</a>
             </div>
+            <a class="bar-fleet" href="fleet.html">Our Fleet</a>
             <a class="bar-logo" href="index.html" aria-label="Bahara home"><img class="lg-navy" src="images/bahara-navy.svg" alt="Bahara" width="1018" height="113"><img class="lg-white" src="images/bahara-white.svg" alt="" width="1018" height="113"></a>
             <div class="bar-side bar-right">
                 <a href="contact.html">Contact</a>
@@ -42,63 +43,88 @@
 
     <main>
 
-    <!-- The boats come first: point at a name to see that boat -->
-    <section class="pick" aria-label="Our boats">
-        <div class="pick-intro">
-            <h1 id="fleet-line">Eight boats in Hurghada. Pick yours.</h1>
-            <p id="price-line">From 1,500 EGP per person, for two to six hours on the Red Sea.</p>
+    <!-- Full screen: one trip at a time, with the others along the bottom -->
+    <section class="lead" id="lead" aria-label="Our trips">
+        <h1 class="lead-label">Boat trips from Hurghada</h1>
+        <div class="lead-slides" id="lead-slides">
+            <article class="lead-slide is-on">
+                <img src="photos/white_island.webp" srcset="photos/white_island-900.webp 900w, photos/white_island.webp 1764w" sizes="(max-width: 900px) 250vw, 100vw" alt="" fetchpriority="high" decoding="async">
+                <div class="lead-text"><h2>White Island</h2><p>From 1,500 EGP per person</p><a class="pill pill-light" href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d" aria-label="See the White Island trip">See this trip</a></div>
+            </article>
+            <article class="lead-slide">
+                <img src="photos/sunset_2.webp" srcset="photos/sunset_2-900.webp 900w, photos/sunset_2.webp 3840w" sizes="(max-width: 900px) 250vw, 100vw" alt="" loading="lazy" fetchpriority="low" decoding="async">
+                <div class="lead-text"><h2>Sunset</h2><p>From 1,500 EGP per person</p><a class="pill pill-light" href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP" aria-label="See the Sunset trip">See this trip</a></div>
+            </article>
+            <article class="lead-slide">
+                <img src="photos/boat2_1.webp" srcset="photos/boat2_1-900.webp 900w, photos/boat2_1.webp 2200w" sizes="(max-width: 900px) 250vw, 100vw" alt="" style="object-position:50% 100%" loading="lazy" fetchpriority="low" decoding="async">
+                <div class="lead-text"><h2>Fishing</h2><p>From 1,500 EGP per person</p><a class="pill pill-light" href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3" aria-label="See the Fishing trip">See this trip</a></div>
+            </article>
+            <article class="lead-slide">
+                <img src="photos/prince1_4.webp" srcset="photos/prince1_4-900.webp 900w, photos/prince1_4.webp 1500w" sizes="(max-width: 900px) 250vw, 100vw" alt="" style="object-position:50% 20%" loading="lazy" fetchpriority="low" decoding="async">
+                <div class="lead-text"><h2>Transportation</h2><p>From 1,800 EGP per person</p><a class="pill pill-light" href="trips-details.html?id=wuLojLPAzNthJj8xcrP8" aria-label="See the Transportation trip">See this trip</a></div>
+            </article>
         </div>
-        <figure class="pick-photo">
-            <span class="pick-frame"><img src="photos/boat1_3.webp" srcset="photos/boat1_3-900.webp 900w, photos/boat1_3.webp 2200w" sizes="(max-width: 900px) 200vw, 100vw" alt="Boat 1" id="boat-photo" fetchpriority="high" decoding="async"></span>
-            <figcaption id="boat-caption"><strong>Boat 1</strong> A blue canopy over the wheel, and a round table to sit at.</figcaption>
-        </figure>
-        <div class="pick-list">
-            <ul class="boats" id="home-boats">
-                <li><a href="boat-details.html?id=60KOn42jCI9XpjgplSdZ" data-photo="photos/boat1_3.webp" data-note="A blue canopy over the wheel, and a round table to sit at." class="is-on">
-                    <img src="photos/boat1_3.webp" srcset="photos/boat1_3-900.webp 900w, photos/boat1_3.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Boat 1</span><span class="boat-guests">Up to 6 guests</span></a></li>
-                <li><a href="boat-details.html?id=AlkRVafYYm5f7eu1cqrY" data-photo="photos/boat3_1.webp" data-note="A yacht with a shaded front deck.">
-                    <img src="photos/boat3_1.webp" srcset="photos/boat3_1-900.webp 900w, photos/boat3_1.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Boat 3</span><span class="boat-guests">Up to 10 guests</span></a></li>
-                <li><a href="boat-details.html?id=LAS9gQfqJdabGxJTmVF7" data-photo="photos/boat2_3.webp" data-note="Orange quilted seats, looking out over the back.">
-                    <img src="photos/boat2_3.webp" srcset="photos/boat2_3-900.webp 900w, photos/boat2_3.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Viga</span><span class="boat-guests">Up to 8 guests</span></a></li>
-                <li><a href="boat-details.html?id=YZq2tX6lgKyxFODrHXIf" data-photo="photos/talah1.webp" data-note="A small speedboat with a turquoise stripe.">
-                    <img src="photos/talah1.webp" srcset="photos/talah1-900.webp 900w, photos/talah1.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">TALAH</span><span class="boat-guests">Up to 5 guests</span></a></li>
-                <li><a href="boat-details.html?id=bwOgtKq0dXTXUy8nH4M8" data-photo="photos/prince1_2.webp" data-note="A wooden saloon with a red flowered carpet.">
-                    <img src="photos/prince1_2.webp" srcset="photos/prince1_2-900.webp 900w, photos/prince1_2.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Prince 1</span><span class="boat-guests">Up to 12 guests</span></a></li>
-                <li><a href="boat-details.html?id=nUKZ7t3bsD50PCSU8652" data-photo="photos/boat4_1.webp" data-note="Turquoise cushions under a wide canopy.">
-                    <img src="photos/boat4_1.webp" srcset="photos/boat4_1-900.webp 900w, photos/boat4_1.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Boat 4</span><span class="boat-guests">Up to 8 guests</span></a></li>
-                <li><a href="boat-details.html?id=oxX9ZRzWCnjH79pH8Ubx" data-photo="photos/boat6.2.webp" data-note="Open all round, with a roof over the wheel.">
-                    <img src="photos/boat6.2.webp" srcset="photos/boat6.2-900.webp 900w, photos/boat6.2.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">Boat 6</span><span class="boat-guests">Up to 7 guests</span></a></li>
-                <li><a href="boat-details.html?id=wBlLojeV8Z9vFW20WlTM" data-photo="photos/alia4.webp" data-note="A long top deck with benches, tables and slatted shade.">
-                    <img src="photos/alia4.webp" srcset="photos/alia4-900.webp 900w, photos/alia4.webp 2200w" sizes="92px" alt="" loading="lazy" decoding="async">
-                    <span class="boat-name">ALIA</span><span class="boat-guests">Up to 15 guests</span></a></li>
-            </ul>
-            <a class="pill" href="trips.html">See the trips</a>
+        <div class="lead-foot">
+            <div class="lead-tabs" id="lead-tabs" role="group" aria-label="Choose a trip to see">
+            <button type="button" aria-pressed="true"><img src="photos/white_island-900.webp" alt="" decoding="async"><span>White Island</span></button>
+            <button type="button" aria-pressed="false"><img src="photos/sunset_2-900.webp" alt="" decoding="async"><span>Sunset</span></button>
+            <button type="button" aria-pressed="false"><img src="photos/boat2_1-900.webp" alt="" decoding="async"><span>Fishing</span></button>
+            <button type="button" aria-pressed="false"><img src="photos/prince1_4-900.webp" alt="" decoding="async"><span>Transportation</span></button>
+            </div>
+            <button type="button" class="lead-pause" id="lead-pause">Pause</button>
         </div>
     </section>
 
-    <!-- Trips -->
-    <section class="sec days-sec">
-        <h2>Choose your day at sea</h2>
-        <ul class="days" id="home-trips">
-            <li><a href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d">
-                <span class="ph"><img src="photos/white_island.webp" srcset="photos/white_island-900.webp 900w, photos/white_island.webp 1764w" sizes="(max-width: 900px) 200vw, 70vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>White Island</h3><p>Four hours of clear shallows and white sand.</p><p>From 1,500 EGP per person</p></a></li>
-            <li><a href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP">
-                <span class="ph"><img src="photos/sunset_1.webp" srcset="photos/sunset_1-900.webp 900w, photos/sunset_1.webp 2268w" sizes="(max-width: 900px) 200vw, 70vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Sunset</h3><p>Two hours on calm evening water.</p><p>From 1,500 EGP per person</p></a></li>
-            <li><a href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3">
-                <span class="ph"><img src="photos/boat2_1.webp" srcset="photos/boat2_1-900.webp 900w, photos/boat2_1.webp 2200w" sizes="(max-width: 900px) 200vw, 70vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Fishing</h3><p>Six hours on open water with a line down.</p><p>From 1,500 EGP per person</p></a></li>
-            <li><a href="trips-details.html?id=wuLojLPAzNthJj8xcrP8">
-                <span class="ph"><img src="photos/prince1_4.webp" srcset="photos/prince1_4-900.webp 900w, photos/prince1_4.webp 1500w" sizes="(max-width: 900px) 200vw, 70vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Transportation</h3><p>Six hours with a boat and crew.</p><p>From 1,800 EGP per person</p></a></li>
+    <!-- The boats -->
+    <section class="deck" aria-label="Our boats">
+        <div class="deck-head">
+            <h2 id="fleet-line">Eight boats in Hurghada. Pick yours.</h2>
+            <p class="deck-count" aria-hidden="true"><span id="deck-now">01</span><i><b id="deck-line"></b></i><span id="deck-all">08</span></p>
+        </div>
+        <ul class="cards" id="home-boats">
+            <li><a href="boat-details.html?id=60KOn42jCI9XpjgplSdZ">
+                <span class="ph"><img src="photos/boat1_3.webp" srcset="photos/boat1_3-900.webp 900w, photos/boat1_3.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Boat 1</h3><p>Up to 6 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=AlkRVafYYm5f7eu1cqrY">
+                <span class="ph"><img src="photos/boat3_1.webp" srcset="photos/boat3_1-900.webp 900w, photos/boat3_1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Boat 3</h3><p>Up to 10 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=LAS9gQfqJdabGxJTmVF7">
+                <span class="ph"><img src="photos/boat2_3.webp" srcset="photos/boat2_3-900.webp 900w, photos/boat2_3.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Viga</h3><p>Up to 8 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=YZq2tX6lgKyxFODrHXIf">
+                <span class="ph"><img src="photos/talah1.webp" srcset="photos/talah1-900.webp 900w, photos/talah1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>TALAH</h3><p>Up to 5 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=bwOgtKq0dXTXUy8nH4M8">
+                <span class="ph"><img src="photos/prince1_2.webp" srcset="photos/prince1_2-900.webp 900w, photos/prince1_2.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Prince 1</h3><p>Up to 12 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=nUKZ7t3bsD50PCSU8652">
+                <span class="ph"><img src="photos/boat4_1.webp" srcset="photos/boat4_1-900.webp 900w, photos/boat4_1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Boat 4</h3><p>Up to 8 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=oxX9ZRzWCnjH79pH8Ubx">
+                <span class="ph"><img src="photos/boat6.2.webp" srcset="photos/boat6.2-900.webp 900w, photos/boat6.2.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>Boat 6</h3><p>Up to 7 guests</p><span class="pill">View boat</span></a></li>
+            <li><a href="boat-details.html?id=wBlLojeV8Z9vFW20WlTM">
+                <span class="ph"><img src="photos/alia4.webp" srcset="photos/alia4-900.webp 900w, photos/alia4.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
+                <h3>ALIA</h3><p>Up to 15 guests</p><span class="pill">View boat</span></a></li>
+        </ul>
+        <div class="round-nav">
+            <button type="button" id="deck-next" aria-label="Next boats"></button>
+            <button type="button" id="deck-prev" aria-label="Previous boats"></button>
+        </div>
+    </section>
+
+    <!-- The trips, side by side -->
+    <section class="routes depth">
+        <div class="routes-head">
+            <h2>Choose your day at sea</h2>
+            <p id="price-line">From 1,500 EGP per person, for two to six hours on the Red Sea.</p>
+            <a class="pill" href="trips.html">See all trips</a>
+        </div>
+        <ul id="home-trips">
+            <li><a href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d"><h3>White Island</h3><span>4 hours</span><span>From 1,500 EGP</span></a></li>
+            <li><a href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP"><h3>Sunset</h3><span>2 hours</span><span>From 1,500 EGP</span></a></li>
+            <li><a href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3"><h3>Fishing</h3><span>6 hours</span><span>From 1,500 EGP</span></a></li>
+            <li><a href="trips-details.html?id=wuLojLPAzNthJj8xcrP8"><h3>Transportation</h3><span>6 hours</span><span>From 1,800 EGP</span></a></li>
         </ul>
     </section>
 
@@ -116,7 +142,7 @@
     </section>
 
     <!-- Private charter -->
-    <section class="whole">
+    <section class="whole whole-full">
         <figure><img src="photos/prince1_2.webp" srcset="photos/prince1_2-900.webp 900w, photos/prince1_2.webp 2200w" sizes="(max-width: 900px) 200vw, 60vw" alt="Wooden saloon with cream benches, dark tables and a red flowered carpet" loading="lazy" decoding="async"></figure>
         <div>
             <h2>Or take the whole boat</h2>
@@ -142,7 +168,7 @@
             <div>
                 <h3>Contact</h3>
                 <a href="contact.html">Contact Us</a>
-                <a href="https://wa.me/201223595411" target="_blank" rel="noopener">Technical support: 0122 359 5411</a>
+                <a href="https://wa.me/201223595411" target="_blank" rel="noopener">Technical support: 0122&nbsp;359&nbsp;5411</a>
                 <a href="https://www.instagram.com/aquavidatrips" target="_blank" rel="noopener">Instagram</a>
                 <a href="https://www.facebook.com/share/1DG6cj3Z51/" target="_blank" rel="noopener">Facebook</a>
             </div>
@@ -150,10 +176,11 @@
         <p class="foot-end">&copy; Bahara. All rights reserved.</p>
     </footer>
 
-    <script src="js/site.js?v=51" defer></script>
-    <script src="js/smooth.js?v=52" defer></script>
-    <script src="js/home-ui.js?v=51" defer></script>
-    <script type="module" src="js/home.js?v=52"></script>
+    <script src="js/site.js?v=52" defer></script>
+    <script src="js/smooth.js?v=53" defer></script>
+    <script src="js/touch.js?v=2" defer></script>
+    <script src="js/home-ui.js?v=52" defer></script>
+    <script type="module" src="js/home.js?v=54"></script>
 
 </body>
 

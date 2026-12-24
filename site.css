@@ -1,6 +1,6 @@
 /* Bahara public site design. Loads after style.css and restyles the public
    pages only; the admin dashboard does not use this file. */
-@font-face{font-family:"Montserrat";src:url("fonts/montserrat-latin.woff") format("woff");font-weight:200 600;font-display:swap}
+@font-face{font-family:"Inter Tight";src:url("fonts/inter-tight-latin.woff2") format("woff2");font-weight:100 900;font-display:swap}
 :root{--navy:#0a1c2a;--deep:#0a1c2a;--teal:#4a6373;--mist:#eceeed;--pale:#f4f5f4;--sand:#cfb98f;--line:rgba(10,28,42,.16);--pad:clamp(22px,6vw,104px);--bar:84px;--ease:cubic-bezier(.22,.7,.2,1)}
 html.menu-open{overflow:hidden}
 body{font-family:"Montserrat",Arial,sans-serif;font-weight:400;background:#fff;color:var(--navy);line-height:1.6;overflow-x:clip}
@@ -38,7 +38,6 @@ body:is(.has-opener) .bar:not(.is-solid,.is-open) .lg-white{opacity:1}body:is(.h
 
 /* ---------- Shared sections and lists ---------- */
 
-
 .sec{padding:clamp(64px,9vw,128px) 0}
 .sec-head{display:flex;justify-content:space-between;align-items:end;gap:24px;padding:0 var(--pad);margin-bottom:clamp(28px,4vw,52px)}
 .sec h2,.charter h2{font-size:clamp(34px,5vw,68px)}
@@ -50,13 +49,6 @@ body:is(.has-opener) .bar:not(.is-solid,.is-open) .lg-white{opacity:1}body:is(.h
 .slide img{width:100%;aspect-ratio:1;object-fit:cover;margin-bottom:22px}
 .slide h3{font-size:clamp(21px,1.9vw,27px);font-weight:300;line-height:1.2;letter-spacing:-.01em}
 .slide p{margin:8px 0 20px;font-size:15px}.slide .pill{margin-top:auto}
-
-.boats{list-style:none;border-top:1px solid var(--line);margin-bottom:30px}
-.boats a{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none;transition:padding .3s,color .3s}
-.boats a img{display:none}
-.boat-name{font-size:clamp(22px,2.3vw,32px);font-weight:250;letter-spacing:-.015em;line-height:1.25}
-.boat-guests{font-size:15px;white-space:nowrap}
-.boats a.is-on{color:var(--teal);padding-left:16px}
 
 .charter{position:relative;color:#fff;background:var(--navy);padding:clamp(90px,13vw,190px) var(--pad);overflow:hidden}
 .charter>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
@@ -91,11 +83,7 @@ a:hover .ph img,.trip-card:hover .ph img{scale:1.045}
 .slide{flex-basis:clamp(260px,29vw,480px)}.slide .ph img{aspect-ratio:4/5;margin:0}.slide .ph{margin-bottom:26px}
 .slide h3{font-size:clamp(20px,1.6vw,24px);font-weight:350;letter-spacing:-.005em}
 
-.boats a{padding:17px 0;transition:padding .7s var(--ease),opacity .7s}
-.boats a.is-on{color:var(--navy);padding-left:22px}
-.boats:hover a:not(.is-on){opacity:.7}
-.boat-name{font-size:clamp(20px,1.8vw,26px);font-weight:350;letter-spacing:0}.boat-guests{font-size:14px;color:#42535f}
-
+.boat-guests{font-size:14px;color:#42535f}
 
 .charter{padding:clamp(130px,17vw,270px) var(--pad)}
 .charter::after{background:linear-gradient(90deg,rgba(6,18,28,.86),rgba(6,18,28,.42))}
@@ -268,11 +256,7 @@ body :is(.contact-form button,.account-submit,.account-secondary-btn,#booking-fo
 .trip-page .calendar-month-button{border:0!important;background:none!important;color:var(--navy)!important;font-weight:450!important;font-size:14px!important;min-height:44px!important;box-shadow:none!important;transform:none!important}
 .trip-page .calendar-weekdays{color:#42535f!important;font-weight:400!important}
 
-
-
 .slide .ph{aspect-ratio:4/5}.slide .ph img{height:100%;aspect-ratio:auto}
-
-
 
 /* ---------- The other pages, in the same voice as the front page ---------- */
 .opener{position:relative;height:86svh;min-height:520px;max-height:1000px;overflow:hidden;background:var(--navy);color:#fff}
@@ -302,7 +286,6 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
 .fleet-page .fleet-section-header{margin-bottom:clamp(44px,6vw,90px)!important}
 .fleet-page .fleet-container{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(64px,8vw,130px) clamp(28px,6vw,104px)!important}
 .fleet-page .modern-fleet-card{translate:0 0}.fleet-page .modern-fleet-card:nth-child(even){top:clamp(60px,9vw,150px);position:relative!important}
-
 
 .fleet-page .fleet-card-title{font-size:clamp(24px,2.2vw,34px)!important}
 
@@ -337,7 +320,7 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
 .trip-page .boat-option-card .boat-slide{animation:fadein .9s ease both}
 
 /* ---------- Tablet and phone ---------- */
-@media(max-width:900px){
+@media(max-width:700px){
   :root{--bar:66px}
   .bar-in{grid-template-columns:1fr auto;gap:16px}
   .bar-logo{grid-row:1;grid-column:1;justify-self:start}.bar-menu{display:block;grid-row:1;grid-column:2}
@@ -346,9 +329,8 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
   .bar.is-open .bar-in{height:auto;grid-template-rows:var(--bar)}
   .bar.is-open .bar-side{display:flex;flex-direction:column;gap:0;grid-column:1/-1}
   .bar.is-open .bar-side a{font-size:34px;font-weight:250;letter-spacing:-.02em;padding:14px 0;border-bottom:1px solid var(--line);background:none}
-
-  .boats a{align-items:center;justify-content:flex-start;padding:10px 0}.boats a.is-on{padding-left:0;color:inherit}
-  .boats a img{display:block;flex:none;width:92px;height:68px;object-fit:cover}.boat-guests{margin-left:auto}
+}
+@media(max-width:900px){
   .contact-page .contact-grid,.trip-page .trip-booking-layout,.boat-detail-page .boat-hero-grid{grid-template-columns:minmax(0,1fr)!important}
 
   .boat-detail-page :is(.facilities-grid){grid-template-columns:repeat(2,minmax(0,1fr))!important}
@@ -378,7 +360,7 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
 }
 /* ---------- Spacing: more room inside each group, a little less between them ---------- */
 
-.boats{margin-bottom:44px}.boats a{padding-block:22px}
+.boats a{padding-block:22px}
 
 .charter p{margin:28px 0 44px}
 .foot{padding-top:clamp(72px,7.8vw,120px);padding-bottom:44px}.foot h3{margin-bottom:22px}.foot-end{margin-top:88px}
@@ -386,8 +368,6 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
 
 }
 @media(max-width:900px){
-
-  .boats{margin-bottom:36px}.boats a{padding-block:14px}
 
 }
 @media(max-width:700px){
@@ -437,15 +417,14 @@ body .opener p{max-width:54ch;margin:26px 0 0;color:rgba(255,255,255,.9);font-si
 .pill{letter-spacing:0}
 
 /* Home: the boats are the opening */
-.pick{display:grid;grid-template:"intro photo" auto "list photo" 1fr/minmax(0,5fr) minmax(0,8fr);min-height:calc(100svh - var(--bar));column-gap:clamp(28px,4.4vw,72px)}
+
 .pick-intro{grid-area:intro;padding:clamp(28px,5.4svh,64px) 0 clamp(18px,3svh,34px) var(--pad)}
-.pick h1{max-width:11ch;margin:0;font-size:clamp(36px,3.9vw,64px);font-weight:275;line-height:1.08;letter-spacing:-.028em}
+
 body .pick-intro p{max-width:34ch;margin:18px 0 0;font-size:16px}
 .pick-list{grid-area:list;padding:0 0 clamp(24px,4svh,48px) var(--pad)}
-.pick .boats{margin-bottom:clamp(20px,3svh,32px)}
-.pick .boats a{padding-block:clamp(7px,1.15svh,14px);transition:padding .4s var(--ease),opacity .3s}
-.pick .boats a.is-on{padding-left:16px}.pick .boat-name{font-size:clamp(19px,1.5vw,23px)}
-.pick .boats a.is-on .boat-name{font-weight:500}
+
+.pick .boat-name{font-size:clamp(19px,1.5vw,23px)}
+
 .pick-photo{grid-area:photo;display:flex;flex-direction:column;margin:0;min-height:0}
 .pick-frame{position:relative;flex:1;min-height:420px;overflow:hidden;background:var(--mist)}
 .pick-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:none}
@@ -456,12 +435,12 @@ body .pick-intro p{max-width:34ch;margin:18px 0 0;font-size:16px}
 
 /* Home: trips, uneven on purpose */
 .days-sec{padding:clamp(80px,9vw,150px) var(--pad)}.days-sec h2{margin-bottom:clamp(32px,4vw,60px)}
-.days{list-style:none;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(48px,5vw,84px) clamp(20px,2.6vw,44px)}
-.days li:nth-child(4n+1),.days li:nth-child(4n){grid-column:span 7}.days li:nth-child(4n+2),.days li:nth-child(4n+3){grid-column:span 5}
-.days a{display:block;color:inherit;text-decoration:none}
-.days .ph{height:clamp(300px,35vw,560px);margin-bottom:20px;background:var(--mist)}.days .ph img{display:block;width:100%;height:100%;object-fit:cover}
-.days h3{margin:0 0 6px;font-size:clamp(24px,2.1vw,34px);font-weight:300;letter-spacing:-.015em;line-height:1.2}
-.days p{font-size:15px;line-height:1.6}.days a:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+
+.days li:nth-child(4n+2),.days li:nth-child(4n+3){grid-column:span 5}
+
+.days .ph img{display:block;width:100%;height:100%;object-fit:cover}
+
+.days a:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
 
 /* Home: what the price covers */
 .terms{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(28px,4vw,64px);padding:0 var(--pad) clamp(90px,10vw,170px)}
@@ -478,7 +457,6 @@ body .pick-intro p{max-width:34ch;margin:18px 0 0;font-size:16px}
 .whole h2{margin:0 0 22px;font-size:clamp(30px,3.3vw,52px);font-weight:275;letter-spacing:-.022em}
 .whole p{max-width:46ch;margin:0 0 16px;font-size:17px;line-height:1.65}.whole .pill{margin-top:16px}
 
-
 /* Fleet and Contact: words first, straight into the useful part */
 .plain-top{padding-bottom:clamp(36px,4.4vw,68px)}
 .plain-top h1{max-width:16ch;margin:0;font-size:clamp(38px,5vw,82px);font-weight:275;line-height:1.05;letter-spacing:-.03em}
@@ -492,15 +470,11 @@ body .pick-intro p{max-width:34ch;margin:18px 0 0;font-size:16px}
 .contact-page .contact-section{padding-block:clamp(56px,7vw,110px)!important}
 @media(max-width:900px){
   .trip-page .opener::after{background:linear-gradient(rgba(6,18,28,.42),rgba(6,18,28,0) 22%,rgba(6,18,28,0) 40%,rgba(6,18,28,.66) 66%,rgba(6,18,28,.78))}
-  .pick{grid-template:"intro" auto "photo" auto "list" auto/minmax(0,1fr)}
-  .pick-intro{padding:30px var(--pad) 24px}.pick h1{max-width:13ch}
-  .pick-frame{flex:none;min-height:0;height:min(104vw,54svh)}.pick-photo figcaption{padding:12px var(--pad) 22px}
-  .pick-list{padding:0 var(--pad) 48px}.pick .boats a{padding:12px 0}.pick .boats a.is-on{padding-left:0}.pick .boats a.is-on .boat-name{font-weight:350}
   .terms,.whole{grid-template-columns:minmax(0,1fr)}.terms h2{max-width:none}
   .whole figure{min-height:0;height:78vw;max-height:560px}.whole>div{padding:44px var(--pad) 60px}
 }
 @media(max-width:700px){
-  .days{grid-template-columns:minmax(0,1fr);gap:40px}.days li:nth-child(n){grid-column:auto}.days .ph{height:88vw;margin-bottom:16px}
+.days li:nth-child(n){grid-column:auto}
   .terms dl>div{grid-template-columns:minmax(0,1fr);padding:16px 0}
 
 }
@@ -512,3 +486,382 @@ body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open){background:#fff;c
 body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open) .lg-white{opacity:0}
 body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open) .lg-navy{opacity:1}
 .trip-page #booking-form:empty{display:none!important}
+
+/* ==========================================================================
+   Phones and tablets get their own layout, not a smaller desktop.
+   ========================================================================== */
+.action-bar,.boat-tabs,.phone-only.phone-only,.bar-wa{display:none}
+.extras-list{display:contents}
+.bar-logo{padding:13px 0}
+.pill-solid{background:var(--navy);border-color:var(--navy);color:#fff}
+.fleet-image{cursor:pointer}
+:is(.fleet-image,.boat-main-image-wrap,.boat-option-image){touch-action:pan-y pinch-zoom}
+
+/* Booking form, every size: a clear way to choose the boat, and numbers without typing */
+.trip-page .choose-boat{width:100%;margin-top:18px;font-size:15px;cursor:pointer}
+.trip-page .boat-option-card.selected .choose-boat{background:var(--navy);border-color:var(--navy);color:#fff}
+.trip-page .boat-option-card.selected{outline:0!important}
+.trip-page .selected-boat-box{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 8px}
+#change-boat{min-height:44px;margin-left:auto;padding:0 2px;border:0;background:none;color:var(--navy);font-size:15px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+#change-boat:empty{display:none}
+.people-field{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-block:1px solid var(--line)}
+.people-field label{font-size:15px;font-weight:500}
+.stepper{display:inline-flex;align-items:center;flex:none}
+.stepper button{width:46px;height:46px;padding:0;border:1px solid rgba(10,28,42,.4);border-radius:50%;background:#fff;color:var(--navy);font-size:21px;line-height:1;cursor:pointer;touch-action:manipulation}
+@media(hover:hover){.stepper button:hover{background:var(--navy);color:#fff}}
+.stepper button,.stepper button:hover{box-shadow:none;transform:none}.stepper button:active{background:var(--navy);color:#fff}
+.trip-page .stepper>:nth-child(n){order:0!important}.trip-page .stepper button{flex:none}
+.trip-page #booking-form .stepper input{width:54px!important;min-width:0!important;height:46px!important;min-height:46px!important;margin:0!important;padding:0!important;border:0!important;text-align:center;font-size:18px!important;appearance:textfield;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{appearance:none;margin:0}
+.trip-page .addon-item{cursor:pointer}
+.trip-page .addon-people-label{display:none!important}
+.trip-page .addon-item:has(.addon-checkbox:checked) .addon-people-label{display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:10px;font-size:14px!important}
+
+@media(max-width:900px){
+  /* Everything you tap is at least 44px tall */
+  .foot a{display:flex;align-items:center;min-height:44px;padding:4px 0}
+  .bar:not(.is-open) .bar-side a{min-width:44px;text-align:center}
+  .boat-detail-page .boat-breadcrumb{padding:4px 0!important}.boat-detail-page .boat-breadcrumb :is(a,span){display:inline-flex;align-items:center;min-height:44px}
+  .contact-page .contact-method,.contact-page .contact-team-list li{position:relative}
+  .contact-page :is(.contact-method,.contact-team-list) a{display:inline-flex;align-items:center;min-height:44px}
+  .contact-page :is(.contact-method,.contact-team-list) a::after{content:"";position:absolute;inset:0}
+  .contact-page .contact-team-list li{padding-block:4px!important;align-items:center!important}
+  .account-page .account-tab{min-height:46px!important}.account-page .account-inline-link{min-height:44px!important}
+  :is(.after,.booking-account-hint) a{padding-block:13px}
+  .trip-page .addon-checkbox{width:24px!important;height:24px!important;flex:none}
+  body .fleet-slide-indicator{font-size:14px!important}
+  body .active-slide-num{font-size:14px!important}
+
+  /* Photo arrows sit together in the corner, off the boat. Swiping works too. */
+  body :is(.fleet-nav,.gallery-nav-btn,.boat-slide-nav){top:auto!important;bottom:12px!important;transform:none!important}
+  body :is(.fleet-next,.gallery-nav-btn.next,.boat-slide-next){right:12px!important;left:auto!important}
+  body :is(.fleet-prev,.boat-slide-prev),.boat-detail-page .gallery-nav-btn.prev{right:64px!important;left:auto!important}
+  body .fleet-slide-indicator{right:auto!important;left:12px!important;bottom:20px!important;opacity:1!important}
+  body .modern-fleet-card .fleet-nav{opacity:1!important}
+
+  /* Compare boats by name and price without paging through them */
+  .boat-tabs{display:flex;gap:8px;margin:0 calc(-1*var(--pad)) 16px;padding:2px var(--pad);overflow-x:auto;scrollbar-width:none;position:relative}
+  .boat-tabs::-webkit-scrollbar{display:none}
+  .boat-tab{flex:none;display:grid;gap:1px;min-height:58px;padding:8px 18px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--navy);font-size:15px;font-weight:500;text-align:left;cursor:pointer}
+  .boat-tab span{color:#42535f;font-size:14px;font-weight:400;white-space:nowrap}
+  .boat-tab[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}.boat-tab[aria-pressed=true] span{color:rgba(255,255,255,.84)}
+  .trip-page .boat-carousel-nav{display:none!important}
+  .trip-page .trip-booking-layout{margin-top:72px!important;scroll-margin-top:24px}
+  .trip-page #booking-form{scroll-margin-top:24px}
+  .trip-page .boat-thumbnails{display:none!important}
+}
+
+/* Tablet: two of everything that a phone stacks */
+@media(min-width:701px) and (max-width:900px){
+
+.pick-frame{min-height:0}
+
+  .days-sec{padding-block:72px}.terms{padding-bottom:80px}
+  .terms{grid-template-columns:minmax(0,1fr)}
+  .whole{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.whole figure{height:auto;max-height:none}.whole>div{padding:48px var(--pad) 48px 36px}
+  .voyages{grid-template-columns:repeat(2,minmax(0,1fr));gap:64px 28px;padding:64px var(--pad) 80px;min-height:0}
+  .voyages .voyage:nth-child(n){grid-template-columns:minmax(0,1fr);align-items:start;align-content:start}
+  .voyages .voyage:nth-child(n) .ph{order:0;aspect-ratio:1}.voyages .voyage:nth-child(n) .voyage-text{padding:22px 0 0}
+  .voyages h2{margin-bottom:18px}
+  .opener{height:56svh}.opener.is-short{height:44svh;min-height:380px}
+  .fleet-page .fleet-container{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:56px 28px!important}
+  .fleet-page .fleet-section{padding-bottom:96px!important}
+  .shots,.extras,.extras.many{row-gap:44px}.extras{margin-top:88px}.extras.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .trip-page .trip-data{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .trip-page .trip-info>.story-idea{margin-block:60px!important}
+  .next-trip{margin-top:88px}.next-trip .ph{height:360px}
+  .boat-detail-page .boat-main-image-wrap{height:auto!important;aspect-ratio:16/10!important;min-height:0}
+  .charter.wide{height:52vw;margin-top:72px}.boat-trips{margin-top:0;padding:72px 0}
+  .slide{flex-basis:38vw}
+  .contact-page .contact-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:36px!important}
+  .contact-page .contact-method>div:last-child{grid-template-columns:minmax(0,1fr)}.contact-page .contact-method a{grid-column:1;grid-row:auto}
+}
+
+@media(max-width:700px){
+  .phone-only.phone-only{display:inline-flex}.wide-only{display:none}
+  .is-open .bar-wa{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;min-height:58px;margin:28px 0;padding:0 22px;border-radius:99px;background:var(--navy);color:#fff;font-size:16px;text-decoration:none}
+  .bar-wa strong{font-weight:500}
+  .bar-menu{min-width:48px;text-align:right}
+  .foot{padding-top:56px}.foot-in{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;gap:32px 20px}.foot-lead{grid-column:1/-1}
+  .foot h3{margin-bottom:4px}.foot-end{margin-top:32px}.foot-lead img{width:200px;margin-bottom:16px}
+  .has-action-bar .foot{padding-bottom:104px}
+
+  /* The next step, always under the thumb */
+  .action-bar{position:fixed;z-index:45;inset:auto 0 0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px var(--pad) calc(10px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);translate:0 101%;visibility:hidden;transition:translate .35s var(--ease),visibility 0s .35s}
+  .action-bar.is-shown{translate:none;visibility:visible;transition:translate .35s var(--ease)}
+  .menu-open .action-bar{display:none}
+  .action-bar p{min-width:0;line-height:1.3;font-size:14px}.action-bar strong{display:block;color:var(--navy);font-size:16px;font-weight:500}
+  .action-bar .pill{flex:none;min-height:50px;padding-inline:24px;background:var(--navy);border-color:var(--navy);color:#fff;font-size:15px;font-weight:450}
+
+  /* Home: swipe through the boats, then trips you can compare at a glance */
+.pick-photo{display:none}
+  .pick-intro{padding:28px var(--pad) 22px}body .pick-intro p{margin-top:12px}
+  .pick-list{padding:0 0 8px}.pick-list .pill{margin-left:var(--pad)}
+
+  .days-sec{padding-block:64px 56px}.days-sec h2{margin-bottom:26px}
+.days li:nth-child(n){border-top:1px solid var(--line)}
+
+.days h3{align-self:end;font-size:21px}.days p+p{align-self:start;margin-top:4px;color:var(--navy)}
+.days li:first-child .ph{height:62vw;margin-bottom:16px}
+  .terms{padding-bottom:64px}
+
+  /* Trips and fleet: more than one on the screen */
+  .opener.is-short{height:46svh;min-height:320px}.opener.is-short .opener-text{padding-bottom:28px}body .opener p{margin-top:14px}
+  .voyages{padding:0 0 56px;gap:44px;min-height:0}.voyage .ph{aspect-ratio:3/2}
+  .voyage-text,.voyage:nth-child(even) .voyage-text{padding-top:20px}.voyage h2{margin-bottom:12px;font-size:28px}
+  .voyage .fact{padding:0;border:0;line-height:1.6}.voyage .fact+.fact{color:var(--navy)}.voyage .pill{margin-top:8px}
+  .sec.after{padding-bottom:64px}
+  .fleet-page .fleet-section{padding-block:32px 72px!important}.plain-top{padding-bottom:28px}.plain-top p{margin-top:14px}
+  .fleet-page .fleet-container{gap:44px!important}.ask{padding-block:56px}
+
+  /* A trip: photos to swipe, so the booking form is close */
+  .trip-page .opener{height:68svh;min-height:440px;margin-bottom:8px}.trip-page .opener .pill{margin-top:22px;background:#fff;border-color:#fff;color:var(--navy)}
+  .trip-page .trip-data{display:block!important;padding:0!important;border-top:0!important}
+  .trip-page .trip-data p{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:12px 0;text-align:right;line-height:1.45!important}.trip-page .trip-data p+p{border-top:1px solid var(--line)}
+  .trip-page .trip-data strong{flex:none;margin:0;font-size:15px}
+  .trip-page .trip-info>.story-idea{margin:40px 0!important;font-size:20px!important}
+  .shots,.extras-list{display:flex;gap:14px;margin-inline:calc(-1*var(--pad));padding-inline:var(--pad);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
+  :is(.shots,.extras-list)::-webkit-scrollbar{display:none}
+  .shots .shot,.extras-list .shot{flex:0 0 72vw;margin:0;scroll-snap-align:start}.shots .shot:only-child{flex-basis:100%}
+  .extras-list .shot{flex-basis:56vw}.shot.wide figcaption{padding-left:0}
+  .shot .ph,.shot.wide .ph{aspect-ratio:1}.shot figcaption{margin-top:12px}
+  .extras,.extras.many{display:block;margin-top:52px}.extras h2{margin-bottom:8px}.extras-head{margin-bottom:22px}
+  .trip-page .trip-booking-layout{margin-top:56px!important;gap:32px!important}.trip-page .choose-boat-title{margin-bottom:18px!important}
+  .trip-page #booking-form{width:auto!important;margin-inline:calc(-1*var(--pad))!important;padding:28px var(--pad) 36px!important}
+  .next-trip{margin-top:0}.next-trip .ph{height:240px}.next-text{bottom:28px}
+
+  /* A boat: photo, name and size on the first screen */
+  .boat-detail-page .boat-main-image-wrap{height:auto!important;aspect-ratio:4/3!important;min-height:0}
+  .boat-detail-page .boat-hero-grid{gap:22px!important}.boat-detail-page .boat-title{margin-bottom:10px!important}
+  .boat-detail-page .boat-highlights-grid{margin:20px 0!important}
+  .charter.wide{height:72vw;min-height:0;margin-top:56px}.boat-trips{margin-top:0;padding:56px 0}.boat-trips h2{margin-bottom:24px}
+  .slide{flex-basis:62vw}.slide .ph{aspect-ratio:1;margin-bottom:16px}.slide p{margin-bottom:6px}
+  .boat-detail-page .boat-charter-banner{padding-block:56px!important}
+
+  .contact-top{padding-block:30px 34px}.big-number{padding:5px 0}.contact-top .pill{width:100%;margin-top:22px}
+  .contact-page .contact-section{padding-block:44px 0!important}.contact-page .contact-grid{gap:48px!important}
+  .contact-page .contact-method{padding:14px 0!important}
+  .contact-page .contact-method>div:last-child{grid-template-columns:minmax(0,1fr) auto}.contact-page .contact-method a{grid-column:2;grid-row:1;padding:0}.contact-page .contact-method p{grid-column:1/-1}
+  .contact-page .contact-form{width:auto!important;margin-inline:calc(-1*var(--pad))!important;padding:36px var(--pad) 48px!important}
+  .account-page .account-section{padding:0!important;background:#fff!important}.account-page .account-card{padding:32px var(--pad) 56px!important}
+  .whole figure{height:62vw}.whole p{font-size:16px}
+}
+@media(max-width:700px){.trip-page :is(.trip-date-slots,.calendar-weekdays){gap:3px!important}.trip-page .calendar-weekdays span{font-size:13px!important}}
+
+/* ==========================================================================
+   The current look: large light capitals, full photos, silver and warm white,
+   depth-chart lines, and round-ended buttons with an arrow.
+   ========================================================================== */
+:root{--navy:#0a1c2a;--silver:#c3cacd;--paper:#f4f3f1;--mist:#e9ecec;--line:rgba(10,28,42,.24);--pad:clamp(20px,3.6vw,56px);--bar:84px;--soft:#44525c}
+body,.trip-page :is(.choose-boat-title,.trip-gallery-content p){font-family:"Inter Tight","Helvetica Neue",Arial,sans-serif!important}
+body{letter-spacing:-.006em}body p,.terms dd{color:var(--soft)}
+:is(.lead h2,.opener h1,.plain-top h1,.lost h1,.account-page h1,.sec h2,.deck h2,.routes h2,.terms h2,.whole h2,.ask h2,.voyage h2,.voyage h3,.extras h2,.boat-trips h2,.boat-charter-banner h2,.section-header-compact h2,.contact-page h2,.choose-boat-title,.boat-title,.next-text strong,.cards h3,.routes h3,.slide h3,.fleet-card-title,.boat-option-card h4){font-weight:300!important;text-transform:uppercase!important;letter-spacing:-.035em!important;line-height:.98!important}
+:is(.sec,.deck,.routes,.terms,.whole,.ask,.boat-trips) h2,.trip-page .choose-boat-title,.extras h2,.boat-detail-page :is(.section-header-compact h2,.boat-charter-banner h2){font-size:clamp(34px,4.6vw,72px)!important}
+.depth{background:#fff url("images/depth-lines.svg") 50% 0/max(1500px,100%) auto}
+
+/* Header: small spaced capitals either side of the logo */
+.bar-side a,.bar-menu,.bar-fleet{font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase}
+.bar-fleet{display:none}
+.foot a,.foot h3{font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase}.foot h3{color:rgba(255,255,255,.6);margin-bottom:12px}
+.foot{padding-top:clamp(56px,6vw,96px)}
+
+/* Buttons */
+.pill,body .fleet-page .fleet-view-btn,.boat-detail-page :is(.boat-inquire-btn,.banner-btn){gap:14px;min-height:46px!important;padding:8px 20px!important;border:1px solid currentColor!important;border-radius:99px!important;font-size:15px!important;font-weight:450!important;letter-spacing:-.005em}
+.slide .pill,.voyage .pill,.voyage:hover .pill,.fleet-page .fleet-view-btn{background:none!important;color:var(--navy)!important}
+a.pill::after,a>.pill::after,.voyage .pill::after,.fleet-view-btn::after,.boat-inquire-btn::after,.banner-btn::after,#to-booking::after{content:"";flex:none;width:17px;height:9px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;transition:translate .35s var(--ease)}
+@media(hover:hover){:is(a:hover>.pill,.pill:hover,.fleet-view-btn:hover,.boat-inquire-btn:hover,.banner-btn:hover)::after{translate:4px 0}
+.slide a:hover .pill,.voyage:hover .pill,.cards a:hover .pill,.fleet-page .fleet-view-btn:hover{background:var(--navy)!important;border-color:var(--navy)!important;color:#fff!important}}
+.pill-solid,.boat-detail-page .boat-inquire-btn{background:var(--navy);border-color:var(--navy)!important;color:#fff}
+.pill-solid:hover,.boat-detail-page .boat-inquire-btn:hover{background:#2b3f4d!important;color:#fff!important}
+.boat-detail-page .boat-inquire-btn{width:auto!important}
+
+/* Home: the opening */
+.lead{position:relative;height:calc(100svh - var(--bar));min-height:560px;max-height:1100px;overflow:hidden;background:var(--navy);color:#fff;touch-action:pan-y pinch-zoom}
+.lead-slide{position:absolute;inset:0;visibility:hidden;opacity:0;transition:opacity .9s ease,visibility 0s .9s}.lead-slide.is-on{visibility:visible;opacity:1;transition:opacity .9s ease}
+.lead-slide>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:none}
+.lead-slide::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,18,28,.34),rgba(6,18,28,.3) 60%,rgba(6,18,28,.5))}
+.lead-text{position:absolute;z-index:1;inset:0 var(--pad) 90px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.lead h2{margin:0;font-size:clamp(46px,9vw,148px)}
+.lead-text p{margin:18px 0 24px;color:#fff;font-size:17px}
+.lead-label{position:absolute;z-index:2;inset:clamp(22px,3.4svh,36px) var(--pad) auto;margin:0;font-size:13px;font-weight:500;letter-spacing:.09em;line-height:1.4;text-transform:uppercase;text-align:center}
+.lead-foot{position:absolute;z-index:2;inset:auto var(--pad) clamp(18px,3.2svh,32px);display:grid;grid-template-columns:1fr auto 1fr;align-items:end}
+.lead-tabs{grid-column:2;display:flex;gap:8px}
+.lead-tabs button{position:relative;display:grid;grid-template-columns:52px auto;align-items:center;gap:12px;min-width:168px;height:60px;padding:4px 16px 4px 4px;border:0;border-radius:3px;overflow:hidden;background:rgba(6,18,28,.5);color:#fff;font-size:13.5px;font-weight:500;text-align:left;cursor:pointer}
+.lead-tabs img{width:52px;height:52px;object-fit:cover;border-radius:2px;filter:none}
+.lead-tabs button:hover{background:rgba(6,18,28,.72)}
+.lead-tabs button::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:#fff;transform:scaleX(0);transform-origin:0 50%}
+.lead-tabs button[aria-pressed=true]{background:rgba(6,18,28,.78)}
+.lead-tabs button[aria-pressed=true]::after{animation:lead-fill 7s linear both}
+.lead.is-off .lead-tabs button::after,.lead:has(.lead-text a:hover) .lead-tabs button::after{animation-play-state:paused}
+.lead.is-paused .lead-tabs button[aria-pressed=true]::after{animation:none;transform:none}
+@keyframes lead-fill{from{transform:scaleX(0)}to{transform:none}}
+.lead-pause{grid-column:3;justify-self:end;min-height:44px;padding:0 2px;border:0;background:none;color:#fff;font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;text-shadow:0 0 10px rgba(6,18,28,.7);cursor:pointer}
+
+/* Home: the boats, on silver */
+.deck{position:relative;padding:clamp(56px,6.6vw,104px) 0 clamp(60px,7vw,112px);background:var(--silver)}
+.deck-head{display:flex;align-items:end;justify-content:space-between;gap:28px;padding:0 var(--pad);margin-bottom:clamp(28px,3.4vw,52px)}
+.deck h2{max-width:13ch;margin:0}
+.deck-count{display:flex;align-items:center;gap:12px;color:var(--navy);font-size:14px;font-variant-numeric:tabular-nums}
+.deck-count i{display:block;width:110px;height:1px;background:rgba(10,28,42,.28)}.deck-count b{display:block;height:2px;width:12.5%;background:var(--navy);transition:width .3s}
+.cards{list-style:none;display:flex;gap:clamp(14px,2.6vw,38px);margin:0;padding:0 var(--pad);overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 var(--pad);scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.cards li{flex:0 0 clamp(270px,27.5vw,460px);scroll-snap-align:start}
+.cards a{display:block;color:var(--navy);text-decoration:none}
+.cards .ph{aspect-ratio:1}.cards .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.cards h3,.slide h3{margin:22px 0 0;font-size:clamp(25px,2.1vw,34px)!important}
+.cards p,.slide p{margin:8px 0 20px;color:#2f3e49;font-size:16px}
+.round-nav{position:absolute;z-index:2;right:clamp(12px,2vw,30px);top:52%;display:grid;gap:10px}
+.round-nav button{display:grid;place-items:center;width:84px;height:84px;border:0;border-radius:50%;background:rgba(244,243,241,.94);cursor:pointer;transition:opacity .3s,background-color .3s}
+.round-nav button:hover{background:#fff}.round-nav button:disabled{opacity:.45;cursor:default}
+.round-nav button::after{content:"";width:28px;height:15px;background:var(--navy);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.7'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat}
+#deck-prev::after{rotate:180deg}
+
+/* Home: the trips as a list */
+.routes{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(36px,5vw,90px);padding:clamp(72px,9vw,150px) var(--pad)}
+.routes h2{max-width:9ch;margin:0}.routes-head p{max-width:34ch;margin:24px 0 28px;font-size:17px}
+.routes ul{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}
+.routes li a{display:grid;grid-template-columns:minmax(0,1fr) 88px 128px 22px;align-items:center;gap:18px;min-height:clamp(76px,7.4vw,112px);border-top:1px solid var(--line);color:var(--navy);text-decoration:none;font-size:16px}
+.routes h3{margin:0;font-size:clamp(28px,3.3vw,54px)!important;transition:translate .4s var(--ease)}
+.routes li a::after{content:"";width:22px;height:12px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.8'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 17 9' fill='none' stroke='%23000' stroke-width='.8'%3E%3Cpath d='M0 4.5h16M12 .7l4 3.8-4 3.8'/%3E%3C/svg%3E") 50%/contain no-repeat}
+.routes li a:hover h3{translate:12px 0}
+
+/* Home: what the price covers, on warm white */
+.terms{display:block;padding:clamp(72px,8.6vw,140px) var(--pad);background:var(--paper)}
+.terms h2{max-width:none;margin:0 0 clamp(32px,4.4vw,68px)}
+.terms dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(36px,4vw,64px) clamp(24px,2.6vw,40px)}
+.terms dl>div,.terms dl>div:last-child{display:block;padding:18px 0 0;border:0;border-top:1px solid var(--navy)}
+.terms dt{margin-bottom:12px;font-size:clamp(20px,1.7vw,26px);font-weight:350;letter-spacing:-.02em;line-height:1.15}.terms dd{font-size:16px}
+
+/* The whole boat: one photo, edge to edge */
+.whole-full{position:relative;display:block;color:#fff;background:var(--navy)}
+.whole-full figure{min-height:0;height:min(88svh,860px)}.whole-full figure::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,18,28,.2),rgba(6,18,28,.38) 40%,rgba(6,18,28,.82))}
+.whole-full>div{position:absolute;inset:auto 0 0;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);align-items:end;gap:10px 48px;padding:0 var(--pad) clamp(36px,4.4vw,68px)}
+.whole-full h2{grid-row:1/3;margin:0;max-width:9ch}.whole.whole-full h2{font-size:clamp(46px,7.4vw,122px)!important}
+.whole-full p{margin:0;color:#fff}.whole-full .pill{justify-self:start;color:#fff}.whole-full .pill:hover{background:#fff;color:var(--navy)}
+
+/* Photo openings: the name, very large, in the corner */
+.opener h1{max-width:none;font-size:clamp(46px,9vw,148px)}
+.opener-text{padding-bottom:clamp(28px,3.4vw,52px)}
+.trip-page .opener{height:92svh}
+.opener.is-short h1{max-width:9ch;font-size:clamp(42px,7.4vw,120px)}.opener.is-short{height:78svh}
+.plain-top h1{max-width:none;font-size:clamp(46px,8.6vw,140px)}
+
+/* The bar that stays while you read a trip or a boat */
+.subbar{position:sticky;z-index:40;top:0;display:flex;align-items:center;gap:clamp(18px,2.2vw,34px);min-height:62px;margin:0 calc(-1*var(--pad));padding:8px var(--pad);background:rgba(244,243,241,.96);border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transition:top .5s var(--ease)}
+body:has(.bar.is-solid:not(.is-away)) .subbar{top:var(--bar)}
+.subbar strong,.subbar a:not(.pill){font-size:13px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;color:var(--navy);text-decoration:none}
+.subbar strong{font-weight:600}.subbar a:not(.pill){display:flex;align-items:center;min-height:46px}.subbar a:not(.pill):hover{text-decoration:underline;text-underline-offset:6px}
+.subbar .pill{margin-left:auto}
+.trip-page .opener{margin-bottom:0}
+#overview,#photos,#extras,#booking,#on-board,#trips{scroll-margin-top:62px}
+
+/* A trip */
+.trip-page .trip-data{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important;gap:20px clamp(20px,3vw,48px)!important;padding:clamp(30px,3.4vw,52px) 0!important;border:0!important}
+.trip-page .trip-data p{padding-top:14px;border-top:1px solid var(--navy);font-size:17px!important}
+.trip-page .trip-data strong{margin-bottom:6px;font-size:13px;font-weight:500!important;letter-spacing:.09em;text-transform:uppercase}
+.idea{margin:0 calc(-1*var(--pad)) clamp(56px,6vw,96px);padding:clamp(56px,7vw,118px) var(--pad)}
+.trip-page .trip-info .story-idea{width:auto;max-width:25em!important;margin:0 0 0 41.6%!important;color:var(--navy)!important;font-size:clamp(20px,2vw,32px)!important;font-weight:350!important;line-height:1.38!important;letter-spacing:-.018em;text-align:left!important}
+.shot .ph{aspect-ratio:1}.shots,.extras{gap:clamp(40px,4.4vw,72px) clamp(14px,2.6vw,38px)}
+.extras{margin:clamp(72px,8vw,130px) calc(-1*var(--pad)) 0;padding:clamp(56px,6.6vw,104px) var(--pad);background:var(--silver)}.extras figcaption,.extras-head p{color:#2f3e49!important}
+.trip-page .trip-booking-layout{margin-top:0!important;padding:clamp(64px,7.4vw,120px) 0}
+.trip-page #booking-form{background:var(--paper)!important}
+.trip-page .boat-option-card h4{font-size:clamp(28px,2.8vw,44px)!important;margin:22px 0 10px!important}
+.next-trip{margin-top:0}.next-text strong{font-size:clamp(46px,8vw,130px)}.next-trip .ph{height:clamp(380px,70svh,760px)}
+
+/* Trips and boats in lists */
+.voyages{gap:clamp(64px,7.4vw,120px);padding-block:clamp(56px,6.6vw,104px)}
+.voyage-text{container-type:inline-size;align-items:stretch}.voyage-text>*{align-self:flex-start}.voyage-text .fact{align-self:stretch}
+.voyages .voyage h2{font-size:clamp(24px,11.4cqi,70px)!important}
+.trip-page h3.choose-boat-title{text-transform:uppercase!important;font-weight:300!important;letter-spacing:-.045em!important}.fact{font-size:16px}
+.fleet-page .fleet-section{padding-block:clamp(48px,5.6vw,88px) clamp(80px,9vw,150px)!important}
+.fleet-page .fleet-container{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:clamp(52px,5vw,80px) clamp(18px,2vw,30px)!important}
+.fleet-page .modern-fleet-card:nth-child(n){top:0;display:flex;flex-direction:column}
+.fleet-page .fleet-card-header{display:flex!important;justify-content:space-between;gap:14px;border-bottom:0!important;border-top:1px solid var(--navy)!important;padding:14px 0 16px!important;margin:0!important}
+.fleet-page .fleet-card-title{font-size:clamp(26px,2.3vw,38px)!important}.fleet-page .fleet-card-body{padding-top:14px!important}
+.fleet-page .fleet-card-desc{margin:0 0 6px!important;font-size:16px!important;color:var(--soft)!important}.fleet-page .fleet-card-actions{margin-top:14px!important}
+.fleet-filter{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:clamp(20px,2.4vw,36px)}
+.fleet-filter label{display:flex;align-items:center;gap:9px;min-height:44px;font-size:16px;cursor:pointer}
+.fleet-filter input{appearance:none;width:15px;height:15px;margin:0;border:1px solid var(--navy);border-radius:50%;background:transparent;cursor:pointer}.fleet-filter input:checked{background:radial-gradient(circle,var(--navy) 0 38%,transparent 44%)}
+.plain-top p{max-width:52ch}.ask{background:var(--silver)}.ask p{color:#2f3e49}
+
+/* A boat */
+.boat-detail-page .boat-breadcrumb{display:none!important}
+.boat-detail-page .boat-hero-grid{display:block!important;margin:0 calc(-1*var(--pad))!important}
+.boat-detail-page .boat-gallery-block{position:relative}
+.boat-detail-page .boat-main-image-wrap{height:calc(92svh - var(--bar))!important;min-height:460px;max-height:1000px;background:var(--navy)!important}
+.boat-detail-page .boat-main-image-wrap::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,18,28,0) 46%,rgba(6,18,28,.66));pointer-events:none}
+.boat-detail-page .boat-title{position:absolute;z-index:2;inset:auto var(--pad) clamp(26px,3.2vw,48px);margin:0!important;color:#fff!important;font-size:clamp(50px,9vw,148px)!important;pointer-events:none}
+.boat-detail-page .gallery-nav-btn{z-index:3!important}
+.boat-detail-page .boat-thumbs-row{position:absolute;z-index:3;right:var(--pad);bottom:clamp(26px,3.2vw,48px);margin:0!important;padding:0!important;gap:8px!important}
+.boat-detail-page .boat-thumb-item{width:84px!important;height:60px!important;opacity:1!important;border-bottom:3px solid transparent!important}.boat-detail-page .boat-thumb-item.active{border-bottom-color:#fff!important;box-shadow:none!important}.boat-detail-page .boat-thumb-item:not(.active) img{filter:brightness(.72)}
+.boat-detail-page .subbar{margin:0}
+.boat-detail-page .boat-summary-card{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px clamp(32px,5vw,90px);padding:clamp(56px,7vw,118px) var(--pad)!important;background:#fff url("images/depth-lines.svg") 50% 0/max(1500px,100%) auto!important}
+.boat-detail-page .boat-highlights-grid{grid-row:1/3;margin:0!important;border-top-color:var(--navy)!important}
+.boat-detail-page .boat-short-desc{margin:0!important;font-size:clamp(20px,1.8vw,28px)!important;line-height:1.4!important;letter-spacing:-.016em}
+.boat-detail-page .boat-action-buttons{align-self:start}
+.boat-detail-page .charter.wide,.boat-detail-page .boat-trips{margin-top:0}.boat-detail-page .boat-trips{padding:clamp(56px,6.6vw,104px) 0;background:var(--silver)}
+.boat-trips h2{margin-bottom:clamp(28px,3.4vw,52px)}.slide .ph{aspect-ratio:1;margin-bottom:0}
+.boat-detail-page .boat-facilities-section{margin:0!important;padding:clamp(56px,6.6vw,104px) 0}
+
+@media(min-width:901px) and (max-width:1240px){.routes{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.routes li a{column-gap:18px}.routes h3{font-size:clamp(28px,2.9vw,36px)!important}}
+.round-nav button:disabled{opacity:0;visibility:hidden}
+@media(min-width:701px) and (max-width:1000px){.trip-page .trip-data{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+.story-link,.trip-page .account-hint a{min-height:44px}
+
+/* Contact and account */
+.contact-top{background:var(--silver)}.contact-top p{color:#2f3e49}
+.contact-page :is(.contact-card,.contact-form) h2{font-size:clamp(28px,3vw,46px)!important;font-weight:300!important}
+.contact-page .contact-form{background:var(--paper)!important}.big-number{font-weight:300;letter-spacing:-.045em}
+.account-page .account-section{background:var(--silver)!important}.account-page .account-card h1{font-size:clamp(38px,4vw,54px)!important}
+.lost h1{font-size:clamp(38px,5.4vw,84px)!important}
+
+@media(max-width:1100px) and (min-width:701px){
+  .lead-tabs button{min-width:0;grid-template-columns:40px auto;padding-right:12px;height:48px}.lead-tabs img{width:40px;height:40px}
+  .subbar a:not(.pill){letter-spacing:.05em}
+}
+@media(max-width:900px){
+  .fleet-page .fleet-container{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .terms dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .routes{grid-template-columns:minmax(0,1fr)}.routes h2{max-width:none}
+  .round-nav button{width:64px;height:64px}
+  .trip-page .trip-info .story-idea{margin-left:25%!important}
+  .trip-page #booking-form,.trip-page .trip-booking-layout{scroll-margin-top:62px}
+  .extras.many{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .boat-detail-page .boat-main-image-wrap{height:58svh!important;aspect-ratio:auto!important}
+  .boat-detail-page .gallery-nav-btn{display:none!important}
+  .whole-full figure{height:66svh;max-height:none}.whole.whole-full>div{padding:0 var(--pad) 40px}
+}
+@media(max-width:700px){
+  :root{--bar:64px}
+  /* Header: the boats, the logo, the menu */
+  .bar-in{grid-template-columns:1fr auto 1fr}.bar-logo{grid-column:2;justify-self:center}.bar-logo{padding:15px 0}.bar-logo img{width:132px}.bar-menu{grid-column:3}
+  .bar-fleet{display:flex;align-items:center;grid-row:1;grid-column:1;min-height:44px;color:inherit;text-decoration:none}
+  .bar.is-open .bar-side a{font-size:36px;font-weight:300;letter-spacing:-.035em}
+  .lead{height:calc(100svh - var(--bar));min-height:480px}.lead-text{inset:0 var(--pad) 84px}
+  .lead h2{font-size:clamp(40px,14.4vw,76px);overflow-wrap:anywhere}.lead-slide:has(h2) h2{hyphens:none}
+  .lead-foot{inset:auto 0 16px;display:block}.lead-tabs{padding:0 var(--pad);overflow-x:auto;scrollbar-width:none;position:relative}.lead-tabs::-webkit-scrollbar{display:none}
+  .lead-tabs button{flex:none;min-width:148px;grid-template-columns:48px auto;height:56px;gap:10px}.lead-tabs img{width:48px;height:48px}
+  .lead-pause{position:absolute;right:var(--pad);bottom:100%;margin-bottom:2px}
+  .deck-head{display:block}.deck-count{margin-top:18px}.cards li{flex-basis:80vw}.round-nav{display:none}
+  .slide{flex-basis:72vw}.cards h3,.slide h3{margin-top:18px}
+  .routes{padding-block:60px;gap:32px}.routes-head p{margin:16px 0 20px}
+  .routes li a{grid-template-columns:minmax(0,1fr) auto 18px;gap:0 14px;min-height:92px;align-content:center}.routes h3{grid-column:1/3;font-size:31px!important;margin-bottom:6px}
+  .routes li a span{font-size:15px;color:var(--soft)}.routes li a::after{grid-column:3;grid-row:1/3;width:18px}
+  .terms{padding-block:60px}.terms dl{grid-template-columns:minmax(0,1fr);gap:26px}.terms dl>div,.terms dl>div:last-child{padding-top:14px}.terms dt{margin-bottom:6px}
+  .whole-full figure{height:86svh}.whole.whole-full>div{display:block;padding:0 var(--pad) 40px}.whole-full p{margin:16px 0 20px}
+  .opener.is-short{height:52svh}.trip-page .opener{height:72svh;margin-bottom:0}.trip-page .opener .pill{background:#fff!important;color:var(--navy)!important}
+  .subbar{display:none}#overview,#photos,#extras,#booking,#on-board,#trips{scroll-margin-top:16px}
+  .trip-page .trip-data{display:block!important;padding:10px 0 20px!important}.trip-page .trip-data p{border-top:0;padding:13px 0;font-size:16px!important}.trip-page .trip-data strong{font-size:13px;margin:0}
+  .idea{margin-bottom:44px;padding-block:52px}.trip-page .trip-info .story-idea{margin-left:0!important}.trip-page .trip-info>.story-idea{margin:0!important}
+  .extras,.extras.many{margin:52px calc(-1*var(--pad)) 0;padding:48px var(--pad)}
+  .trip-page .trip-booking-layout{margin-top:0!important;padding:52px 0 0}
+  .next-trip .ph{height:300px}
+  .voyages{padding:0 0 56px;gap:48px}.voyages .voyage h2{font-size:36px!important}.voyage .pill{margin-top:16px}
+  .fleet-page .fleet-container{grid-template-columns:minmax(0,1fr)!important;gap:48px!important}.fleet-page .fleet-section{padding-block:32px 72px!important}
+  .fleet-page .fleet-card-title{font-size:30px!important}.fleet-filter{gap:0 22px}
+  .boat-detail-page .boat-main-image-wrap{height:62svh!important;min-height:380px}
+  .boat-detail-page .boat-thumbs-row{position:static;padding:10px var(--pad) 0!important;background:#fff;overflow-x:auto}.boat-detail-page .boat-thumb-item{flex:none}.boat-detail-page .boat-thumb-item.active{border-bottom-color:var(--navy)!important}
+  .boat-detail-page .boat-summary-card{display:block;padding-block:36px 52px!important}.boat-detail-page .boat-highlights-grid{margin:26px 0!important}.boat-detail-page .boat-inquire-btn{width:100%!important}
+  .charter.wide{height:88vw}.action-bar .pill{min-height:50px!important}
+  .contact-top .pill{width:100%}
+}

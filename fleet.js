@@ -90,7 +90,11 @@ try {
                 : escapeHtml(noteFor(boat.id, boat).note);
 
             return `
-                <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}">
+                <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}" data-guests="${Number(boat.capacity) || ""}">
+                    <div class="fleet-card-header">
+                        <h3 class="fleet-card-title">${escapeHtml(boat.name || "Red Sea Boat")}</h3>
+                        <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
+                    </div>
                     <div class="fleet-image">
                         ${imagesHTML}
                         ${images.length > 1 ? `
@@ -104,11 +108,6 @@ try {
                     </div>
 
                     <div class="fleet-card-body">
-                        <div class="fleet-card-header">
-                            <h3 class="fleet-card-title">${escapeHtml(boat.name || "Red Sea Boat")}</h3>
-                            <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
-                        </div>
-
                         ${descriptionText ? `<p class="fleet-card-desc">${descriptionText}</p>` : ""}
 
                         ${specsHTML}
@@ -124,6 +123,23 @@ try {
                 </div>
             `;
         }).join("");
+
+        // Show only the boats that fit the group. Groups come from the boats themselves.
+        const filter = document.getElementById("fleet-filter");
+        const groups = [["All boats", 0, Infinity], ["Up to 6 guests", 1, 6], ["7 to 10", 7, 10], ["More than 10", 11, Infinity]]
+            .filter(([, low, high]) => !low || sizes.some((n) => n >= low && n <= high));
+        if (filter && groups.length > 2) {
+            filter.innerHTML = groups.map(([label], i) => `<label><input type="radio" name="guests" value="${i}"${i ? "" : " checked"}>${label}</label>`).join("");
+            filter.hidden = false;
+            filter.addEventListener("change", (e) => {
+                const [, low, high] = groups[Number(e.target.value)];
+                fleetContainer.querySelectorAll(".fleet-card").forEach((card) => {
+                    const guests = Number(card.dataset.guests) || 0;
+                    card.hidden = !!low && !(guests >= low && guests <= high);
+                    card.classList.remove("ease-in");
+                });
+            });
+        }
 
         // Slideshow logic
         document.querySelectorAll(".fleet-nav").forEach((btn) => {

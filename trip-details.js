@@ -183,8 +183,8 @@ if (!tripId) {
                     ${addon.image ? `<img src="${best(addon.image)}" alt="${addon.name}" class="addon-image" loading="lazy" decoding="async"${responsiveAttrs(addon.image, "64px")}>` : ""}
                     <span class="addon-details">
                         <span class="addon-name">${addon.name}</span>
-                        <span class="addon-price">+${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"}</span>
-                        ${addon.type === "per_person" ? `<label class="addon-people-label">People adding this: <input type="number" class="addon-people-count" min="1" value="1" disabled></label>` : ""}
+                        <span class="addon-price">${Number(addon.price) > 0 ? `+${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"}` : "No extra charge"}</span>
+                        ${addon.type === "per_person" ? `<span class="addon-people-label">People adding this ${stepper(`type="number" inputmode="numeric" class="addon-people-count" min="1" value="1" aria-label="People adding ${escapeText(addon.name)}" disabled`)}</span>` : ""}
                     </span>
                 </label>
             `).join("");
@@ -204,15 +204,15 @@ if (!tripId) {
             };
 
             const storyHTML = `
-                ${story.idea ? `<p class="story-idea">${escapeText(story.idea)}</p>` : ""}
-                ${story.shots.length ? `<div class="shots">${story.shots.map(shotHTML).join("")}</div>` : ""}
+                ${story.idea ? `<div class="idea depth"><p class="story-idea">${escapeText(story.idea)}</p></div>` : ""}
+                ${story.shots.length ? `<div class="shots" id="photos">${story.shots.map(shotHTML).join("")}</div>` : ""}
                 ${extras.length ? `
-                    <div class="extras${extras.length > 2 ? " many" : ""}">
+                    <div class="extras${extras.length > 2 ? " many" : ""}" id="extras">
                         <div class="extras-head">
                             <h2>Add to your day</h2>
                             <p>Optional extras, chosen when you book.</p>
                         </div>
-                        ${extras.map(shotHTML).join("")}
+                        <div class="extras-list">${extras.map(shotHTML).join("")}</div>
                     </div>
                 ` : ""}
             `;
@@ -265,6 +265,7 @@ if (!tripId) {
                         <h4>${opt.boatName}</h4>
                         <p>${opt.price == null ? "Price on request" : `${opt.price} EGP / person`}</p>
                         <p class="boat-option-capacity">Up to ${opt.capacity} people</p>
+                        <button type="button" class="pill choose-boat">Choose ${escapeText(opt.boatName)}</button>
                     </div>
                 `;
             }).join("");
@@ -283,16 +284,28 @@ if (!tripId) {
                     </div>
                 </section>
 
-                <div class="trip-data">
+                <nav class="subbar" aria-label="On this page">
+                    <strong>${escapeText(story.title)}</strong>
+                    <a href="#overview">Overview</a>
+                    ${story.shots.length ? '<a href="#photos">Photos</a>' : ""}
+                    ${extras.length ? '<a href="#extras">Extras</a>' : ""}
+                    <a href="#booking">Boats and dates</a>
+                    <a class="pill pill-solid" href="#booking">Book this trip</a>
+                </nav>
+
+                <div class="trip-data" id="overview">
                     ${facts.map(([label, value]) => `<p><strong>${label}</strong> ${escapeText(value)}</p>`).join("")}
                 </div>
 
                 ${storyHTML}
 
-                <div class="trip-booking-layout">
+                <div class="trip-booking-layout" id="booking">
                     ${boatOptions.length > 0 ? `
                         <div class="boat-options-section">
                             <h3 class="choose-boat-title">Choose your boat</h3>
+                            ${boatOptions.length > 1 ? `<div class="boat-tabs" role="group" aria-label="Boats on this trip">
+                                ${boatOptions.map((opt, i) => `<button type="button" class="boat-tab" data-index="${i}">${escapeText(opt.boatName)}<span>${opt.price == null ? "Ask for the price" : `${Number(opt.price).toLocaleString("en")} EGP`}</span></button>`).join("")}
+                            </div>` : ""}
                             <div class="boat-carousel">
                                 <button type="button" class="boat-carousel-nav boat-carousel-prev" aria-label="Previous boat">Prev boat</button>
                                 <div class="boat-options-grid">
@@ -307,7 +320,27 @@ if (!tripId) {
                     <div class="selected-boat-box">
                         <strong>Selected boat:</strong>
                         <span id="selected-boat-name">Not selected</span>
+                        <button type="button" id="change-boat">${boatOptions.length ? "Choose" : ""}</button>
                     </div>
+
+                    <div id="schedule-select-container">
+                        <div class="customer-calendar customer-calendar-placeholder">
+                            <strong>Choose Trip Date</strong>
+                            <p>Select a boat first to view its scheduled dates and times.</p>
+                        </div>
+                    </div>
+
+                    <div class="people-field">
+                        <label for="people-count">Number of people</label>
+                        ${stepper(`type="number" inputmode="numeric" id="people-count" value="1" min="1"`)}
+                    </div>
+
+                    ${addons.length > 0 ? `
+                        <div class="addons-section">
+                            <h4>Optional Add-ons:</h4>
+                            ${addonsHTML}
+                        </div>
+                    ` : ""}
 
                     <label>
                         Your Name:
@@ -323,25 +356,6 @@ if (!tripId) {
 
                     <p class="booking-account-hint" id="booking-account-hint"></p>
 
-                    <div id="schedule-select-container">
-                        <div class="customer-calendar customer-calendar-placeholder">
-                            <strong>Choose Trip Date</strong>
-                            <p>Select a boat first to view its scheduled dates and times.</p>
-                        </div>
-                    </div>
-
-                    <label>
-                        Number of people:
-                        <input type="number" id="people-count" value="1" min="1">
-                    </label>
-
-                    ${addons.length > 0 ? `
-                        <div class="addons-section">
-                            <h4>Optional Add-ons:</h4>
-                            ${addonsHTML}
-                        </div>
-                    ` : ""}
-
                     <p id="total-price">Total: 0 EGP</p>
 
                         <button class="book-btn" id="book-btn">Book Now</button>
@@ -353,8 +367,9 @@ if (!tripId) {
             updateBookingAccountHint();
             document.title = `${story.title} | Bahara`;
             document.getElementById("to-booking").addEventListener("click", () => {
-                document.querySelector(".trip-booking-layout").scrollIntoView({ behavior: "smooth" });
+                goTo(".trip-booking-layout");
             });
+            document.getElementById("change-boat").addEventListener("click", () => goTo(".trip-booking-layout"));
             showNextTrip();
 
             // Boat card image slideshow navigation
@@ -407,10 +422,18 @@ if (!tripId) {
                     card.classList.toggle("carousel-active", isActive);
                     card.style.display = isActive ? "block" : "none";
                 });
+                document.querySelectorAll(".boat-tab").forEach((tab) => {
+                    const isActive = Number(tab.dataset.index) === visibleBoatIndex;
+                    tab.setAttribute("aria-pressed", String(isActive));
+                    if (isActive) tab.parentElement.scrollTo({ left: tab.offsetLeft - parseFloat(getComputedStyle(tab.parentElement).paddingLeft), behavior: "smooth" });
+                });
             }
 
             if (boatCards.length > 0) {
                 showBoatCard(0);
+                document.querySelectorAll(".boat-tab").forEach((tab) => {
+                    tab.addEventListener("click", () => showBoatCard(Number(tab.dataset.index)));
+                });
                 const prevButton = document.querySelector(".boat-carousel-prev");
                 const nextButton = document.querySelector(".boat-carousel-next");
 
@@ -425,9 +448,13 @@ if (!tripId) {
 
             // Boat selection logic
             document.querySelectorAll(".boat-option-card").forEach((card) => {
-                card.addEventListener("click", async () => {
-                    document.querySelectorAll(".boat-option-card").forEach((c) => c.classList.remove("selected"));
-                    card.classList.add("selected");
+                card.addEventListener("click", async (event) => {
+                    document.querySelectorAll(".boat-option-card").forEach((c) => {
+                        c.classList.toggle("selected", c === card);
+                        const name = boatOptions[Number(c.dataset.index)].boatName;
+                        c.querySelector(".choose-boat").textContent = c === card ? `${name} is chosen` : `Choose ${name}`;
+                    });
+                    document.getElementById("change-boat").textContent = "Change";
 
                     const index = parseInt(card.dataset.index);
                     selectedBoat = boatOptions[index];
@@ -447,6 +474,9 @@ if (!tripId) {
                     await renderBookingCalendar();
 
                     updateTotal();
+
+                    // On a phone or tablet the form sits below the boats, so move on to it.
+                    if (event.target.closest(".choose-boat") && window.matchMedia("(max-width: 900px)").matches) goTo("#booking-form");
                 });
             });
 
@@ -625,6 +655,16 @@ if (!tripId) {
 
                 document.getElementById("total-price").textContent = `Total: ${total} EGP`;
             }
+
+            document.getElementById("booking-form").addEventListener("click", (e) => {
+                const step = e.target.closest("[data-step]");
+                if (!step) return;
+                e.preventDefault();
+                const input = step.parentElement.querySelector("input");
+                const next = (parseInt(input.value) || 1) + Number(step.dataset.step);
+                input.value = Math.min(Number(input.max) || 99, Math.max(1, next));
+                input.dispatchEvent(new Event("input", { bubbles: true }));
+            });
 
             document.getElementById("booking-form").addEventListener("input", (e) => {
                 if (e.target.id === "people-count" || e.target.classList.contains("addon-people-count")) updateTotal();
@@ -808,6 +848,16 @@ if (!tripId) {
         console.error("Error loading trip:", error);
         tripInfo.innerHTML = "<p>Failed to load trip details.</p>";
     }
+}
+
+// A number with a minus and a plus beside it, so nobody has to type on a phone.
+function stepper(inputAttributes) {
+    return `<span class="stepper"><button type="button" data-step="-1" aria-label="One fewer">&minus;</button><input ${inputAttributes}><button type="button" data-step="1" aria-label="One more">+</button></span>`;
+}
+
+function goTo(selector) {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(selector).scrollIntoView({ behavior: calm ? "auto" : "smooth" });
 }
 
 function updateBookingAccountHint() {

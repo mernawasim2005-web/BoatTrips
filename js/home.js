@@ -18,21 +18,31 @@ const soon = `onerror="this.onerror=null;this.removeAttribute('srcset');this.src
 const egp = (n) => n.toLocaleString("en");
 const pricesOf = (t) => (Array.isArray(t.boatOptions) ? t.boatOptions : []).map((o) => Number(o.price)).filter((n) => n > 0);
 
-function tripCard({ id, ...t }) {
-    const prices = pricesOf(t);
+const fromPrice = (t) => { const prices = pricesOf(t); return prices.length ? `From ${egp(Math.min(...prices))} EGP` : ""; };
+
+function tripSlide({ id, ...t }, i) {
     const card = cardFor(id, t);
-    const img = photo(card.card || t.background || t.gallery?.[0]?.image || t.boatOptions?.[0]?.images?.[0]);
-    return `<li><a href="trips-details.html?id=${encodeURIComponent(id)}">
-        <span class="ph"><img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 900px) 200vw, 70vw")} alt="" loading="lazy" decoding="async" ${soon}></span>
-        <h3>${esc(card.title)}</h3><p>${esc(card.line || t.duration)}</p>${prices.length ? `<p>From ${egp(Math.min(...prices))} EGP per person</p>` : ""}</a></li>`;
+    const img = photo(card.cover || t.background || t.gallery?.[0]?.image || t.boatOptions?.[0]?.images?.[0]);
+    return `<article class="lead-slide${i ? "" : " is-on"}">
+        <img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 900px) 250vw, 100vw")} alt=""${card.at ? ` style="object-position:${card.at}"` : ""}${i ? ' loading="lazy" fetchpriority="low"' : ""} decoding="async" ${soon}>
+        <div class="lead-text"><h2>${esc(card.title)}</h2>${fromPrice(t) ? `<p>${fromPrice(t)} per person</p>` : ""}<a class="pill pill-light" href="trips-details.html?id=${encodeURIComponent(id)}" aria-label="See the ${esc(card.title)} trip">See this trip</a></div></article>`;
 }
 
-function boatRow({ id, ...b }, i) {
-    const known = noteFor(id, b);
-    const img = photo(known.photo);
-    return `<li><a href="boat-details.html?id=${encodeURIComponent(id)}" data-photo="${esc(img)}" data-note="${esc(known.note)}"${i ? "" : ' class="is-on"'}>
-        <img src="${esc(img)}"${responsiveAttrs(img, "92px")} alt="" loading="lazy" decoding="async" ${soon}>
-        <span class="boat-name">${esc(b.name)}</span><span class="boat-guests">${b.capacity ? `Up to ${esc(b.capacity)} guests` : ""}</span></a></li>`;
+function tripTab({ id, ...t }, i) {
+    const card = cardFor(id, t);
+    const img = photo(card.cover || t.background || t.gallery?.[0]?.image || t.boatOptions?.[0]?.images?.[0]);
+    return `<button type="button" aria-pressed="${!i}"><img src="${esc(img.replace(/^(photos\/.+)\.webp$/, "$1-900.webp"))}" alt="" decoding="async" ${soon}><span>${esc(card.title)}</span></button>`;
+}
+
+function tripRow({ id, ...t }) {
+    return `<li><a href="trips-details.html?id=${encodeURIComponent(id)}"><h3>${esc(cardFor(id, t).title)}</h3><span>${esc(String(t.duration || "").toLowerCase())}</span><span>${fromPrice(t)}</span></a></li>`;
+}
+
+function boatCard({ id, ...b }) {
+    const img = photo(noteFor(id, b).photo);
+    return `<li><a href="boat-details.html?id=${encodeURIComponent(id)}">
+        <span class="ph"><img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 700px) 200vw, 50vw")} alt="" loading="lazy" decoding="async" ${soon}></span>
+        <h3>${esc(b.name)}</h3><p>${b.capacity ? `Up to ${esc(b.capacity)} guests` : ""}</p><span class="pill">View boat</span></a></li>`;
 }
 
 // "Diving, 400 to 450 EGP per person." for every paid extra, from the trips themselves.
@@ -69,11 +79,22 @@ const say = (id, text) => { if (text) document.getElementById(id).textContent = 
 const LEAD = ["bqaOk5yTJHpBYngbUC1d", "IYmGSTzFiECnJjbFY9PP"];
 const rank = (t) => (LEAD.includes(t.id) ? LEAD.indexOf(t.id) : LEAD.length);
 
-load("trips", document.getElementById("home-trips"), tripCard, undefined, (a, b) => rank(a) - rank(b)).then((trips) => {
+load("trips", document.getElementById("home-trips"), tripRow, undefined, (a, b) => rank(a) - rank(b)).then((trips) => {
+    // The opening already shows these trips. Only draw it again if something has changed.
+    const slides = document.getElementById("lead-slides"), fresh = document.createElement("div");
+    fresh.innerHTML = trips.map(tripSlide).join("");
+    const gist = (el) => [...el.querySelectorAll("img, a, h2, p")].map((x) => x.getAttribute("src") || x.getAttribute("href") || x.textContent).join("|");
+    if (trips.length && gist(fresh) !== gist(slides)) {
+        slides.innerHTML = fresh.innerHTML;
+        document.getElementById("lead-tabs").innerHTML = trips.map(tripTab).join("");
+        document.dispatchEvent(new Event("lead-changed"));
+    }
+
     const prices = trips.flatMap(pricesOf), hours = tripRange(trips);
     if (prices.length) say("price-line", `From ${egp(Math.min(...prices))} EGP per person${hours ? `, for ${hours} on the Red Sea` : ""}.`);
     say("extras-line", extrasLine(trips));
 });
-load("boats", document.getElementById("home-boats"), boatRow, (b) => b.status !== "out_of_service").then((boats) => {
+load("boats", document.getElementById("home-boats"), boatCard, (b) => b.status !== "out_of_service").then((boats) => {
+    document.dispatchEvent(new Event("deck-changed"));
     if (boats.length) say("fleet-line", `${capital(inWords(boats.length))} ${boats.length === 1 ? "boat" : "boats"} in Hurghada. ${boats.length === 1 ? "Come aboard." : "Pick yours."}`);
 });
