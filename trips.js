@@ -3,6 +3,8 @@ from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { cardFor, tripRange } from "./js/trip-stories.js?v=2";
+import { inWords, capital } from "./js/boat-notes.js?v=1";
 
 const tripContainer = document.getElementById("trip-container");
 
@@ -71,15 +73,23 @@ try {
     if (snapshot.empty) {
         tripContainer.innerHTML = "<p>No trips available right now.</p>";
     } else {
+        const trips = snapshot.docs.map((doc) => doc.data());
+        const places = new Set(trips.map((trip) => trip.location).filter(Boolean));
+        const hours = tripRange(trips);
+        document.getElementById("trips-line").textContent = trips.length === 1
+            ? "One trip from Hurghada"
+            : `${capital(inWords(trips.length))} trips${hours ? `, ${hours}` : ""}`;
+
         tripContainer.innerHTML = snapshot.docs.map((doc) => {
             const trip = doc.data();
-            const tripImage = getTripMainImage(trip);
+            const card = cardFor(doc.id, trip);
+            const tripImage = card.cover ? normalizeImageSource(card.cover) : getTripMainImage(trip);
 
             const options = Array.isArray(trip.boatOptions) ? trip.boatOptions : [];
             const prices = options.map((o) => Number(o.price)).filter((n) => n > 0);
             const facts = [
-                trip.duration,
-                trip.location,
+                card.line || trip.duration,
+                places.size > 1 ? trip.location : "",
                 prices.length ? `From ${Math.min(...prices).toLocaleString("en")} EGP per person` : ""
             ].filter(Boolean);
 
@@ -88,7 +98,7 @@ try {
                     <span class="ph"><img src="${esc(best(tripImage))}" alt="" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 300vw, 66vw")}
                          onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
                     <span class="voyage-text">
-                        <h2>${esc(trip.name)}</h2>
+                        <h2>${esc(card.title)}</h2>
                         ${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join("")}
                         <span class="pill">View trip</span>
                     </span>

@@ -19,11 +19,10 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=1">
-    <link rel="preload" as="image" href="images/boat1.jpeg" fetchpriority="high">
+    <link rel="stylesheet" href="site.css?v=4">
 </head>
 
-<body class="fleet-page has-opener">
+<body class="fleet-page">
 
     <!-- Navigation -->
     <header class="bar">
@@ -42,23 +41,12 @@
         </div>
     </header>
 
-    <!-- Fleet Intro -->
-    <section class="opener aside">
-        <img src="photos/boat1_2.webp" srcset="photos/boat1_2-900.webp 900w, photos/boat1_2.webp 2114w" sizes="(max-width: 900px) 300vw, 100vw" alt="A white boat turning on bright turquoise water" fetchpriority="high" decoding="async">
-        <div class="opener-text">
-            <h1>Our Boat Fleet</h1>
-            <p>Explore our professionally maintained fleet of boats ready for private charters, island trips, snorkeling, and sunset cruises in Hurghada and the Red Sea.</p>
-        </div>
-    </section>
-
-    <!-- Boats Showcase -->
+    <!-- Boats -->
     <section class="fleet-section">
 
-        <div class="fleet-section-header">
-            <h2 class="fleet-section-title">Choose Your Boat</h2>
-            <p class="fleet-section-subtitle">
-                See each boat up close, how many guests it takes, and the trips you can book on it.
-            </p>
+        <div class="plain-top">
+            <h1 id="fleet-line">Eight boats, for five people or fifteen</h1>
+            <p>From a small speedboat to a yacht with a wooden saloon, all in Hurghada.</p>
         </div>
 
         <div id="fleet-container" class="fleet-container" aria-live="polite" aria-busy="true">
@@ -70,14 +58,10 @@
 
     </section>
 
-    <!-- Charter CTA Strip -->
-    <section class="charter">
-        <img src="photos/sunset_2.webp" srcset="photos/sunset_2-900.webp 900w, photos/sunset_2.webp 3840w" sizes="(max-width: 900px) 300vw, 100vw" alt="" loading="lazy" decoding="async">
-        <div>
-            <h2>Looking for a Custom Private Charter?</h2>
-            <p>We tailor private trips to Orange Bay, Giftun Island, Dolphin Reef, and sunset spots.</p>
-            <a class="pill pill-light" href="https://wa.me/201272735606?text=Hello%20Bahara,%20I%20would%20like%20to%20inquire%20about%20a%20private%20boat%20charter." target="_blank" rel="noopener">Book on WhatsApp (0127 273 5606)</a>
-        </div>
+    <section class="ask">
+        <h2>Not sure which one fits?</h2>
+        <p>Tell us how many you are and what you would like to do. We will suggest a boat.</p>
+        <a class="pill" href="https://wa.me/201272735606?text=Hello%20Bahara,%20which%20boat%20would%20suit%20us?" target="_blank" rel="noopener">Ask on WhatsApp</a>
     </section>
 
     <!-- Footer -->
@@ -105,10 +89,10 @@
         <p class="foot-end">&copy; Bahara. All rights reserved.</p>
     </footer>
 
-    <script type="module" src="fleet.js?v=51"></script>
+    <script type="module" src="fleet.js?v=52"></script>
 
-<script src="js/site.js?v=50" defer></script>
-    <script src="js/smooth.js?v=50" defer></script>
+<script src="js/site.js?v=51" defer></script>
+    <script src="js/smooth.js?v=52" defer></script>
 
 </body>
 

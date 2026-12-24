@@ -24,7 +24,7 @@
     window.matchMedia("(min-width: 901px)").addEventListener("change", function () { setOpen(false); });
 
     // Where a page opens on a full photo, the header sits over it until you scroll.
-    if (/home-page|has-opener/.test(document.body.className)) {
+    if (/has-opener/.test(document.body.className)) {
         var onScroll = function () { bar.classList.toggle("is-solid", window.scrollY > 40); };
         window.addEventListener("scroll", onScroll, { passive: true });
         onScroll();

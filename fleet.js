@@ -3,6 +3,7 @@ import { collection, getDocs }
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { noteFor, inWords, capital } from "./js/boat-notes.js?v=1";
 
 const fleetContainer = document.getElementById("fleet-container");
 const standaloneBoatsPage = fleetContainer?.dataset.standalone === "true";
@@ -51,6 +52,12 @@ try {
             </div>
         `;
     } else {
+        const sizes = activeBoats.map((boat) => Number(boat.capacity)).filter((n) => n > 0);
+        const line = document.getElementById("fleet-line");
+        if (line && sizes.length) {
+            const [low, high] = [Math.min(...sizes), Math.max(...sizes)];
+            line.textContent = `${capital(inWords(activeBoats.length))} ${activeBoats.length === 1 ? "boat" : "boats"}, for ${low === high ? `up to ${inWords(high)} people` : `${inWords(low)} people or ${inWords(high)}`}`;
+        }
         fleetContainer.innerHTML = activeBoats.map((boat, boatIndex) => {
             let images = [];
             if (Array.isArray(boat.images) && boat.images.length > 0) {
@@ -80,7 +87,7 @@ try {
 
             const descriptionText = boat.description && boat.description.trim() 
                 ? escapeHtml(boat.description) 
-                : "";
+                : escapeHtml(noteFor(boat.id, boat).note);
 
             return `
                 <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}">

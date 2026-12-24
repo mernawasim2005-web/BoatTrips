@@ -4,7 +4,7 @@ import { onAuthStateChanged }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { storyFor, extrasFor } from "./js/trip-stories.js?v=1";
+import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=2";
 import { cleanPhone } from "./js/phone.js?v=1";
 
 
@@ -269,13 +269,13 @@ if (!tripId) {
                 `;
             }).join("");
 
-            // The sunset cover photo is small, so the full-width opener uses the large sunset instead.
             const picked = trip.background || galleryImages[0]?.image || boatOptions[0]?.images?.[0] || "white_island.jpeg";
-            const cover = /sunset_trip/.test(picked) ? "sunset_2.jpeg" : normalizeImageSource(picked);
+            const card = cardFor(tripId, trip);
+            const cover = normalizeImageSource(card.cover || picked);
 
             tripInfo.innerHTML = `
                 <section class="opener">
-                    <img src="${best(cover)}"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")} alt="" fetchpriority="high" decoding="async">
+                    <img src="${best(cover)}"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")} alt=""${card.at ? ` style="object-position:${card.at}"` : ""} fetchpriority="high" decoding="async">
                     <div class="opener-text">
                         <h1>${escapeText(story.title)}</h1>
                         ${story.line ? `<p>${escapeText(story.line)}</p>` : ""}
@@ -838,10 +838,11 @@ async function showNextTrip() {
 
         const trip = next.data();
         const src = normalizeImageSource(trip.background || trip.gallery?.[0]?.image || trip.gallery?.[0] || trip.boatOptions?.[0]?.images?.[0]);
-        const cover = /sunset_trip/.test(src) ? "sunset_2.jpeg" : src;
+        const card = cardFor(next.id, trip);
+        const cover = card.cover || src;
         tripInfo.insertAdjacentHTML("beforeend", `
             <a class="next-trip" href="trips-details.html?id=${encodeURIComponent(next.id)}">
-                <span class="ph"><img src="${escapeText(best(cover))}" alt="" loading="lazy" decoding="async"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")}></span>
+                <span class="ph"><img src="${escapeText(best(cover))}" alt=""${card.at ? ` style="object-position:${card.at}"` : ""} loading="lazy" decoding="async"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")}></span>
                 <span class="next-text"><span>Next trip</span><strong>${escapeText(storyFor(next.id, trip, [], []).title)}</strong></span>
             </a>
         `);

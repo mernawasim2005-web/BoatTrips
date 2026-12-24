@@ -22,6 +22,7 @@ const STORIES = {
         name: "Snorkeling / White island Trip",
         was: ["🌊 Snorkeling Adventure", "🤿 Discover the Red Sea", "🐬 Dolphin House"],
         title: "White Island",
+        hours: 4,
         line: "Four hours of clear shallows and white sand.",
         idea: "We go for the water: pale, shallow and easy to swim in. There is time to snorkel, time to do nothing, and a look for dolphins along the way.",
         shots: (boat) => [
@@ -35,6 +36,8 @@ const STORIES = {
         name: "Fishing Trip",
         was: [],
         title: "Fishing",
+        hours: 6,
+        cover: { was: "fishing_trip", now: "boat2_1.jpeg", at: "50% 100%" },
         line: "Six hours on open water with a line down.",
         idea: "Six hours is long enough to find a good spot and stay there. Bait, line and weights are included, so there is less to pack.",
         included: "Bait, line and weights",
@@ -49,6 +52,8 @@ const STORIES = {
         name: "Sunset Trip",
         was: ["Prime viewing position", "Calm evening waters", "The wind takes over"],
         title: "Sunset",
+        hours: 2,
+        cover: { was: "sunset_trip", now: "sunset_2.jpeg", card: "sunset_1.jpeg" },
         line: "Two hours on calm evening water.",
         idea: "One plan, and nothing else on it: leave before the light turns, find open water, and watch the sun go down from the deck.",
         shots: (boat) => [
@@ -62,6 +67,8 @@ const STORIES = {
         name: "Transportation Trip",
         was: [],
         title: "Transportation",
+        hours: 6,
+        cover: { was: "", now: "prince1_4.jpeg", at: "50% 20%" },
         line: "Six hours with a boat and crew.",
         idea: "For getting somewhere by sea, rather than sightseeing on it. Choose a boat and a date, and we will confirm the details with you.",
         shots: (boat) => [
@@ -73,6 +80,33 @@ const STORIES = {
 };
 
 const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+
+const stem = (path) => String(path || "").split(/[\\/]/).pop().toLowerCase().replace(/(-\d+)?\.\w+$/, "");
+const hoursOf = (trip) => parseFloat(trip.duration) || 0;
+
+// Short title, one line and cover photo for a trip in a list. The cover is one
+// of our own photos, used only while the dashboard still has the old stock one.
+export function cardFor(id, trip) {
+    const story = Object.hasOwn(STORIES, id) ? STORIES[id] : null;
+    const ours = story?.cover && stem(trip.background) === story.cover.was ? story.cover : null;
+    return {
+        title: story && same(trip.name, story.name) ? story.title : trip.name,
+        line: story && same(trip.name, story.name) && hoursOf(trip) === story.hours ? story.line : "",
+        cover: ours ? ours.now : "",
+        card: ours ? ours.card || ours.now : "",
+        at: ours?.at || "" // which part of the cover stays in view behind a title
+    };
+}
+
+// "two to six hours", from the trips themselves. Empty if any trip has no length in hours.
+export function tripRange(trips) {
+    const words = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+    const all = trips.map((trip) => (/hour/i.test(trip.duration || "") ? hoursOf(trip) : 0));
+    if (!all.length || all.some((n) => !n)) return "";
+    const [low, high] = [Math.min(...all), Math.max(...all)];
+    const say = (n) => words[n] || String(n);
+    return low === high ? `${say(low)} hours` : `${say(low)} to ${say(high)} hours`;
+}
 
 // The story for one trip: ours when it still fits, otherwise built from the
 // trip's own gallery and description.

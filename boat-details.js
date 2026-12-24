@@ -2,6 +2,8 @@ import { doc, getDoc, collection, getDocs }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { noteFor } from "./js/boat-notes.js?v=1";
+import { cardFor } from "./js/trip-stories.js?v=2";
 
 const root = document.getElementById("boat-detail-root");
 
@@ -120,7 +122,7 @@ function renderBoat(id, boat, trips) {
 
     const guests = boat.capacity ? `Up to ${boat.capacity} guests` : "";
     const aboutBoat = boat.description?.trim()
-        || `${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`;
+        || `${noteFor(id, boat).note} ${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`.trim();
     const statusLabel = {
         active: "Available for Charter",
         maintenance: "Scheduled Maintenance",
@@ -235,21 +237,22 @@ function renderBoat(id, boat, trips) {
                 <h2>${runsTrips ? `Trips on ${escapeHtml(boat.name || "this boat")}` : "Our trips"}</h2>
                 ${relevantTrips.length > 1 ? '<ul class="rail">' : ""}${relevantTrips.map((t) => {
                     const mine = (t.boatOptions || []).find((o) => String(o.boatId || o.id || "") === id);
-                    const pic = t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
+                    const card = cardFor(t.id, t);
+                    const pic = card.card || t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
                     const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per person` : ""].filter(Boolean).join(", ");
                     if (relevantTrips.length === 1) return `<a class="voyage" href="trips-details.html?id=${encodeURIComponent(t.id)}">
                         <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 300vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
-                        <span class="voyage-text"><h3>${escapeHtml(t.name)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
+                        <span class="voyage-text"><h3>${escapeHtml(card.title)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
                     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
                         <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async"></span>
-                        <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
+                        <h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
                 }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
             </section>` : ""}
 
             <!-- Final Inquiry Banner -->
             <section class="boat-charter-banner">
                 <div class="banner-inner">
-                    <h2>Ready for a Private Red Sea Cruise?</h2>
+                    <h2>Take ${escapeHtml(boat.name || "this boat")} out</h2>
                     <p>Send us your date and how many you are, and we will help you plan the day.</p>
                     <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
                         Chat on WhatsApp (0127 273 5606)
