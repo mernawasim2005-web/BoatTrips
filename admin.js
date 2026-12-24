@@ -2225,8 +2225,11 @@ function showBoatForm(boat = null) {
     const formContainer = document.getElementById("boat-form-container");
     currentBoatImages = boat?.images ? [...boat.images] : (boat?.image ? [boat.image] : []);
 
-    const defaultFacilities = "Sun Deck & Loungers, Shaded Lounge, Snorkeling Gear Included, Bluetooth Sound System, Fresh Water Shower, Private Marine Restroom, Professional Captain & Crew, Full Safety & Navigation";
-    const facilitiesStr = Array.isArray(boat?.facilities) ? boat.facilities.join(", ") : (boat?.facilities || defaultFacilities);
+    // An older version of this form filled in this list by itself. A boat that still
+    // has exactly this list shows an empty box, so only real facilities get saved.
+    const autoFacilities = "Sun Deck & Loungers, Shaded Lounge, Snorkeling Gear Included, Bluetooth Sound System, Fresh Water Shower, Private Marine Restroom, Professional Captain & Crew, Full Safety & Navigation";
+    const savedFacilities = Array.isArray(boat?.facilities) ? boat.facilities.join(", ") : (boat?.facilities || "");
+    const facilitiesStr = savedFacilities === autoFacilities ? "" : savedFacilities;
 
     formContainer.innerHTML = `
         <form id="boat-form" class="admin-form">
@@ -2242,7 +2245,7 @@ function showBoatForm(boat = null) {
                 </select>
             </label>
 
-            <h4>Technical Details (owner only)</h4>
+            <h4>Technical Details (customers see engine, length and year if you fill them in)</h4>
 
             <label>Engine: <input type="text" id="boat-engine" value="${escapeHtml(boat?.engine || "")}" placeholder="e.g. Twin Yamaha 250HP"></label>
             <label>Length: <input type="text" id="boat-length" value="${escapeHtml(boat?.length || "")}" placeholder="e.g. 14 meters"></label>
@@ -2252,7 +2255,7 @@ function showBoatForm(boat = null) {
             <h4>Public Info (shown to customers)</h4>
 
             <label>Facilities &amp; Amenities (comma-separated):
-                <input type="text" id="boat-facilities" value="${escapeHtml(facilitiesStr)}" placeholder="Sun Deck, Snorkeling Gear, Sound System, Restroom">
+                <input type="text" id="boat-facilities" value="${escapeHtml(facilitiesStr)}" placeholder="Only what this boat really has, or leave empty">
             </label>
 
             <div class="schedule-section">

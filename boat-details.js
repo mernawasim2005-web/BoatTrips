@@ -27,17 +27,15 @@ function normalizeImage(path) {
     return str;
 }
 
-const DEFAULT_FACILITIES = [
-    { icon: "☀️", name: "Sun Deck & Loungers", desc: "Spacious sundeck with cushions and loungers for tanning" },
-    { icon: "🛋️", name: "Shaded Lounge Area", desc: "Covered seating area protected from the midday sun" },
-    { icon: "🤿", name: "Snorkeling Gear Included", desc: "Masks, snorkels, fins, and life jackets for all guests" },
-    { icon: "🎵", name: "Bluetooth Sound System", desc: "High-quality marine sound system with smartphone connectivity" },
-    { icon: "🚿", name: "Fresh Water Shower", desc: "Rinse off easily after swimming in the Red Sea" },
-    { icon: "🚻", name: "Private Marine Restroom", desc: "Clean and fully functional onboard toilet and wash basin" },
-    { icon: "🧊", name: "Ice Box & Refreshments", desc: "Cold storage for drinks, water, and lunch catering" },
-    { icon: "👨‍✈️", name: "Professional Captain & Crew", desc: "Certified Red Sea captain and helpful marine deckhand" },
-    { icon: "🦺", name: "Full Safety & Navigation", desc: "GPS navigation, VHF radio, life vests, and first aid kit" }
-];
+// The dashboard used to fill in this list by itself, so a boat that has exactly
+// this list was never really described. It is treated as having none.
+const AUTO_FACILITIES = "Sun Deck & Loungers, Shaded Lounge, Snorkeling Gear Included, Bluetooth Sound System, Fresh Water Shower, Private Marine Restroom, Professional Captain & Crew, Full Safety & Navigation";
+
+function facilityNames(value) {
+    const list = Array.isArray(value) ? value : String(value || "").split(",");
+    const names = list.map((item) => String((item && typeof item === "object" ? item.name : item) || "").trim()).filter(Boolean);
+    return names.join(", ") === AUTO_FACILITIES ? [] : names;
+}
 
 async function loadBoatDetails() {
     if (!boatId) {
@@ -100,26 +98,8 @@ function renderBoat(id, boat, trips) {
 
     const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 300vw, 64vw") }));
 
-    // Process facilities
-    let facilities = DEFAULT_FACILITIES;
-    if (Array.isArray(boat.facilities) && boat.facilities.length > 0) {
-        facilities = boat.facilities.map((fac) => {
-            if (typeof fac === "string") {
-                return { icon: "✨", name: fac, desc: "Onboard facility for guest comfort" };
-            }
-            return {
-                icon: fac.icon || "✨",
-                name: fac.name || "Facility",
-                desc: fac.desc || "Onboard facility"
-            };
-        });
-    } else if (typeof boat.facilities === "string" && boat.facilities.trim()) {
-        facilities = boat.facilities.split(",").map((s) => ({
-            icon: "✨",
-            name: s.trim(),
-            desc: "Onboard facility for guest comfort"
-        })).filter((item) => item.name);
-    }
+    // Only what is recorded for this boat. Nothing is shown when nothing is known.
+    const facilities = facilityNames(boat.facilities);
 
     // Find associated trips (trips that list this boat, or all active trips)
     const normalizedBoatName = String(boat.name || "").toLowerCase().trim();
@@ -138,12 +118,14 @@ function renderBoat(id, boat, trips) {
     const runsTrips = relevantTrips.length > 0;
     if (!runsTrips) relevantTrips = trips.slice(0, 3);
 
-    const capacityText = boat.capacity ? `${boat.capacity} Guests` : "Private Charter";
+    const guests = boat.capacity ? `Up to ${boat.capacity} guests` : "";
+    const aboutBoat = boat.description?.trim()
+        || `${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`;
     const statusLabel = {
         active: "Available for Charter",
         maintenance: "Scheduled Maintenance",
         out_of_service: "Out of Service"
-    }[boat.status] || "Active & Sea Ready";
+    }[boat.status] || "Available for Charter";
 
     const statusClass = boat.status === "maintenance" ? "badge-maintenance" : 
                         (boat.status === "out_of_service" ? "badge-inactive" : "badge-active");
@@ -185,36 +167,40 @@ function renderBoat(id, boat, trips) {
 
                 <!-- Summary Right -->
                 <div class="boat-summary-card">
-                    <span class="boat-summary-eyebrow">Bahara luxury fleet</span>
-                    <h1 class="boat-title">${escapeHtml(boat.name || "Luxury Red Sea Boat")}</h1>
+                    <span class="boat-summary-eyebrow">Bahara fleet</span>
+                    <h1 class="boat-title">${escapeHtml(boat.name || "Red Sea Boat")}</h1>
 
                     <div class="boat-badge-row">
-                        <span class="boat-pill-badge capacity-pill">Up to ${capacityText}</span>
+                        ${guests ? `<span class="boat-pill-badge capacity-pill">${escapeHtml(guests)}</span>` : ""}
                         ${boat.length ? `<span class="boat-pill-badge">${escapeHtml(boat.length)}</span>` : ""}
                         ${boat.year ? `<span class="boat-pill-badge">Built ${escapeHtml(boat.year)}</span>` : ""}
                     </div>
 
                     <p class="boat-short-desc">
-                        ${escapeHtml(boat.description || "Experience supreme comfort and safety with our professionally maintained vessel, perfect for private Red Sea charters, snorkeling expeditions, and family island trips.")}
+                        ${escapeHtml(aboutBoat)}
                     </p>
 
                     <!-- Key Spec Highlights -->
                     <div class="boat-highlights-grid">
-                        <div class="highlight-item">
-                            <span class="highlight-label">Passenger Capacity</span>
-                            <span class="highlight-val">${escapeHtml(capacityText)}</span>
-                        </div>
+                        ${guests ? `<div class="highlight-item">
+                            <span class="highlight-label">Capacity</span>
+                            <span class="highlight-val">${escapeHtml(guests)}</span>
+                        </div>` : ""}
                         ${boat.length ? `<div class="highlight-item">
-                            <span class="highlight-label">Boat Length</span>
+                            <span class="highlight-label">Length</span>
                             <span class="highlight-val">${escapeHtml(boat.length)}</span>
                         </div>` : ""}
                         ${boat.engine ? `<div class="highlight-item">
-                            <span class="highlight-label">Engine / Power</span>
+                            <span class="highlight-label">Engine</span>
                             <span class="highlight-val">${escapeHtml(boat.engine)}</span>
                         </div>` : ""}
+                        ${boat.year ? `<div class="highlight-item">
+                            <span class="highlight-label">Year built</span>
+                            <span class="highlight-val">${escapeHtml(boat.year)}</span>
+                        </div>` : ""}
                         <div class="highlight-item">
-                            <span class="highlight-label">Port of Departure</span>
-                            <span class="highlight-val">Hurghada &amp; Red Sea, Egypt</span>
+                            <span class="highlight-label">Departs from</span>
+                            <span class="highlight-val">Hurghada</span>
                         </div>
                     </div>
 
@@ -227,103 +213,23 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>
 
-            <!-- Detailed Specifications Section -->
-            <section class="boat-specs-section">
-                <div class="section-header-compact">
-                    <h2>Technical Specifications</h2>
-                    <p>Built and maintained to international maritime safety standards.</p>
-                </div>
-
-                <div class="boat-spec-cards-grid">
-                    <div class="spec-card">
-                        <div class="spec-icon">👥</div>
-                        <div class="spec-text">
-                            <h3>Max Capacity</h3>
-                            <p>${escapeHtml(capacityText)}</p>
-                        </div>
-                    </div>
-
-                    <div class="spec-card">
-                        <div class="spec-icon">📏</div>
-                        <div class="spec-text">
-                            <h3>Length</h3>
-                            <p>${escapeHtml(boat.length || "Standard Cruiser Length")}</p>
-                        </div>
-                    </div>
-
-                    <div class="spec-card">
-                        <div class="spec-icon">⚙️</div>
-                        <div class="spec-text">
-                            <h3>Engine</h3>
-                            <p>${escapeHtml(boat.engine || "Twin Marine Inboard/Outboard")}</p>
-                        </div>
-                    </div>
-
-                    <div class="spec-card">
-                        <div class="spec-icon">⚓</div>
-                        <div class="spec-text">
-                            <h3>Year Built</h3>
-                            <p>${escapeHtml(boat.year || "Modern Fleet Edition")}</p>
-                        </div>
-                    </div>
-
-                    <div class="spec-card">
-                        <div class="spec-icon">📍</div>
-                        <div class="spec-text">
-                            <h3>Departure Base</h3>
-                            <p>Hurghada Marina / Red Sea</p>
-                        </div>
-                    </div>
-
-                    <div class="spec-card">
-                        <div class="spec-icon">🛡️</div>
-                        <div class="spec-text">
-                            <h3>Safety Level</h3>
-                            <p>Fully Certified &amp; Insured</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
             ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
-            <!-- Facilities & Amenities Section -->
-            <section class="boat-facilities-section">
+            ${facilities.length ? `<section class="boat-facilities-section">
                 <div class="section-header-compact">
-                    <h2>Onboard Facilities &amp; Amenities</h2>
-                    <p>Designed for comfort, relaxation, and memorable marine adventures.</p>
+                    <h2>On board</h2>
                 </div>
 
                 <div class="facilities-grid">
-                    ${facilities.map((fac) => `
+                    ${facilities.map((name) => `
                         <div class="facility-card">
-                            <span class="facility-icon" aria-hidden="true">${fac.icon || "✨"}</span>
                             <div class="facility-info">
-                                <h3>${escapeHtml(fac.name)}</h3>
-                                <p>${escapeHtml(fac.desc)}</p>
+                                <h3>${escapeHtml(name)}</h3>
                             </div>
                         </div>
                     `).join("")}
                 </div>
-            </section>
-
-            <!-- About The Experience Section -->
-            <section class="boat-experience-section">
-                <div class="experience-card">
-                    <div class="experience-content">
-                        <h2>The Bahara Charter Experience</h2>
-                        <p>
-                            Whether you are planning a private family trip to <strong>Orange Bay</strong>, a snorkeling excursion around <strong>Giftun Island</strong>, or a private sunset dolphin watch, our vessel provides the perfect combination of speed, stability, and open-air relaxation.
-                        </p>
-                        <ul class="experience-points">
-                            <li>Professional certified captain and friendly crew at your service throughout the day</li>
-                            <li>Sanitized snorkeling masks, snorkels, fins, and life jackets for adults and children</li>
-                            <li>Shaded dining salon and expansive sun deck for breathtaking sea views</li>
-                            <li>Flexible itineraries tailored to your family or group preferences</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
+            </section>` : ""}
 
             ${relevantTrips.length ? `<section class="boat-trips">
                 <h2>${runsTrips ? `Trips on ${escapeHtml(boat.name || "this boat")}` : "Our trips"}</h2>
@@ -344,9 +250,9 @@ function renderBoat(id, boat, trips) {
             <section class="boat-charter-banner">
                 <div class="banner-inner">
                     <h2>Ready for a Private Red Sea Cruise?</h2>
-                    <p>Contact our reservation team directly for private bookings and custom charters.</p>
+                    <p>Send us your date and how many you are, and we will help you plan the day.</p>
                     <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
-                        Chat on WhatsApp (0122 359 5411)
+                        Chat on WhatsApp (0127 273 5606)
                     </a>
                 </div>
             </section>

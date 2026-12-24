@@ -436,6 +436,9 @@ if (!tripId) {
                     if (selectedBoat.price == null) {
                         document.getElementById("total-price").textContent = "Price on request";
                     }
+                    document.getElementById("book-btn").textContent = selectedBoat.price == null
+                        ? "Ask for the Price on WhatsApp"
+                        : "Book Now";
 
                     document.getElementById("selected-boat-name").textContent = selectedBoat.boatName;
                     document.getElementById("people-count").max = selectedBoat.capacity;
@@ -642,7 +645,21 @@ if (!tripId) {
                 }
 
                 if (selectedBoat.price == null) {
-                    alert("Please add a price for this boat in the trip settings before booking.");
+                    // No price saved for this boat on this trip: the guest asks for it, nothing is booked.
+                    const guestName = document.getElementById("customer-name").value.trim();
+                    const extras = [...document.querySelectorAll(".addon-checkbox:checked")]
+                        .map((checkbox) => checkbox.closest(".addon-item").querySelector(".addon-name").textContent.trim());
+                    const question = [
+                        "Hello, I would like to know the price of this trip:",
+                        "",
+                        guestName ? `Name: ${guestName}` : "",
+                        `Trip: ${trip.name}`,
+                        `Boat: ${selectedBoat.boatName}`,
+                        selectedScheduleSlot ? `Date: ${selectedScheduleSlot.date}` : "",
+                        `Number of people: ${parseInt(document.getElementById("people-count").value) || 1}`,
+                        extras.length ? `Add-ons: ${extras.join(", ")}` : ""
+                    ].filter((line, i) => line || i === 1).join("\n");
+                    window.open(`https://wa.me/201272735606?text=${encodeURIComponent(question)}`, "_blank");
                     return;
                 }
 

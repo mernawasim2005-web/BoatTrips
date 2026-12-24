@@ -47,7 +47,7 @@ const ROUTE_ALIASES = {
     "/our_fleet": "/fleet.html",
     "/ourfleet": "/fleet.html",
     "/fleet": "/fleet.html",
-    "/boats": "/boats-only.html",
+    "/boats": "/fleet.html",
     "/boat": "/boat-details.html",
     "/boat-details": "/boat-details.html",
     "/admin": "/admin.html",
