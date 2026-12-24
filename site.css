@@ -532,4 +532,39 @@ body .modern-fleet-card .fleet-image.drift img{height:118%!important;inset:0 0 a
   .charter .pill+.pill{margin:12px 0 0}.traits li{flex-basis:100%}
   .contact-page .contact-method>div:last-child{grid-template-columns:minmax(0,1fr)}.contact-page .contact-method a{grid-column:1;grid-row:auto;padding-top:4px}
 }
+/* ---------- Spacing: more room inside each group, a little less between them ---------- */
+.home-page .scene-text p{margin-top:6px}.home-page .scene-text .pill{margin-top:22px}
+.home-page .hero-tabs{bottom:56px;align-items:flex-start}
+.home-page .hero-tabs button:not(.hero-pause){flex:1 1 0}
+.home-page .hero-tabs .hero-pause{position:absolute;right:var(--pad);bottom:100%;padding:14px 0}
+.home-page .say{padding-block:clamp(110px,13.2vw,220px)}.home-page .say p{margin:0}
+.home-page .slide{flex-basis:clamp(225px,25vw,480px)}.home-page .rail{gap:clamp(18px,3vw,56px)}
+.home-page .slide p{margin:12px 0 28px}
+.fleet-v2{column-gap:clamp(32px,8.35vw,150px)}
+.fleet-v2 h2{margin-bottom:clamp(40px,3.9vw,64px)}
+.boats{margin-bottom:44px}.boats a{padding-block:22px}
+.below li:not(:last-child){margin-bottom:35svh}.below ul::after{height:20svh}
+.below li h3{margin-bottom:30px}
+.why{gap:clamp(28px,5.55vw,100px)}.why div{padding-top:40px}.why h3{margin-bottom:18px}
+.charter.drift{clip-path:inset(0 calc((1 - var(--open,1))*var(--pad)*.5))}
+.charter p{margin:28px 0 44px}
+.foot{padding-top:clamp(72px,7.8vw,120px);padding-bottom:44px}.foot h3{margin-bottom:22px}.foot-end{margin-top:88px}
+@media(min-width:901px){
+  /* the intro starts where the photos start */
+  .below .sec-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0;padding:0}
+  .below .sec-head>:first-child{padding:0 clamp(24px,4vw,64px) 0 var(--pad);text-wrap:balance}.below .sec-head>p{padding-right:var(--pad)}
+}
+@media(max-width:900px){
+  .home-page .slide{flex-basis:36vw}
+  .boats{margin-bottom:36px}.boats a{padding-block:14px}
+  .below li h3{margin-bottom:16px}
+}
+@media(max-width:700px){
+  .home-page .scene-text .pill{margin-top:10px}
+  .home-page .hero-tabs{bottom:28px;flex-wrap:nowrap}.home-page .hero-tabs .hero-pause{flex:none}
+  .home-page .slide{flex-basis:74vw}
+  .why{gap:36px}.why div{padding-top:32px}.why h3{margin-bottom:14px}
+  .charter p{margin:22px 0 36px}
+  .foot-in{gap:48px}.foot h3{margin-bottom:14px}.foot-end{margin-top:60px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
