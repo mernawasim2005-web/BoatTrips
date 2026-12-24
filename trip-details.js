@@ -197,7 +197,7 @@ if (!tripId) {
                             return `
                                 <div class="trip-gallery-row ${isEven ? "image-right" : "image-left"}">
                                     <div class="trip-gallery-image-wrap">
-                                        <img src="${best(src)}" alt="${trip.name} gallery photo" loading="lazy" decoding="async"${responsiveAttrs(src, "(max-width: 900px) 100vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
+                                        <img src="${best(src)}" alt="${trip.name} gallery photo" loading="lazy" decoding="async"${responsiveAttrs(src, "(max-width: 900px) 300vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
                                     </div>
                                                     <div class="trip-gallery-content">
                                     ${item.caption ? `<p>${item.caption}</p>` : ""}
@@ -216,7 +216,7 @@ if (!tripId) {
                 // until the user actually switches to that slide. Only the
                 // first one is worth loading eagerly.
                 const slidesHTML = normalizedImages.map((img, i) => `
-                    <img src="${best(img)}" alt="${opt.boatName}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 900px) 100vw, 55vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
+                    <img src="${best(img)}" alt="${opt.boatName}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 900px) 300vw, 55vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
                 `).join("");
                 const thumbnailsHTML = normalizedImages.length > 1 ? `
                     <div class="boat-thumbnails">
@@ -251,7 +251,7 @@ if (!tripId) {
 
             tripInfo.innerHTML = `
                 <section class="opener">
-                    <img src="${best(cover)}"${responsiveAttrs(cover, "100vw")} alt="" fetchpriority="high" decoding="async">
+                    <img src="${best(cover)}"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")} alt="" fetchpriority="high" decoding="async">
                     <div class="opener-text"><h1>${trip.name}</h1></div>
                 </section>
 

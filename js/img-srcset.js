@@ -38,15 +38,15 @@ const PHOTOS = {
     "prince1_3": 1500,
     "prince1_4": 1500,
     "snorkeling": 1324,
-    "sunset_1": 1500,
-    "sunset_2": 2200,
-    "sunset_3": 1500,
+    "sunset_1": 2268,
+    "sunset_2": 3840,
+    "sunset_3": 2268,
     "sunset_trip": 1323,
     "talah1": 2200,
     "talah2": 2200,
     "talah3": 1500,
     "talah4": 2200,
-    "talah5": 1500,
+    "talah5": 2268,
     "white_island": 1764
 };
 

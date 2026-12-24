@@ -98,7 +98,7 @@ function renderBoat(id, boat, trips) {
         images = ["images/boat1.jpeg"];
     }
 
-    const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 100vw, 64vw") }));
+    const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 300vw, 64vw") }));
 
     // Process facilities
     let facilities = DEFAULT_FACILITIES;
@@ -285,7 +285,7 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>
 
-            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
+            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
             <!-- Facilities & Amenities Section -->
             <section class="boat-facilities-section">
@@ -332,10 +332,10 @@ function renderBoat(id, boat, trips) {
                     const pic = t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
                     const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per person` : ""].filter(Boolean).join(", ");
                     if (relevantTrips.length === 1) return `<a class="voyage" href="trips-details.html?id=${encodeURIComponent(t.id)}">
-                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 100vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 300vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
                         <span class="voyage-text"><h3>${escapeHtml(t.name)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
                     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
-                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 78vw, 480px")} alt="" loading="lazy" decoding="async"></span>
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async"></span>
                         <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
                 }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
             </section>` : ""}

@@ -20,7 +20,7 @@ function tripCard({ id, ...t }) {
     const img = photo(t.background || t.gallery?.[0]?.image || options[0]?.images?.[0]);
     const facts = [t.duration, prices.length ? `from ${Math.min(...prices).toLocaleString("en")} EGP per person` : ""].filter(Boolean);
     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(id)}">
-        <span class="ph"><img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 700px) 78vw, 400px")} alt="" loading="lazy" decoding="async" ${soon}></span>
+        <span class="ph"><img src="${esc(img)}"${responsiveAttrs(img, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async" ${soon}></span>
         <h3>${esc(t.name)}</h3><p>${esc(facts.join(", "))}</p><span class="pill">View trip</span></a></li>`;
 }
 

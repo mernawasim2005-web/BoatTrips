@@ -62,7 +62,7 @@ try {
             }
 
             const imagesHTML = images.map((img, i) => `
-                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 100vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
+                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 300vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
                      class="fleet-slide ${i === 0 ? "active" : ""}" 
                      data-boat="${boatIndex}" data-index="${i}"
                      onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg';">

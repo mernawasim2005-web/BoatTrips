@@ -85,7 +85,7 @@ try {
 
             return `
                 <a class="voyage" href="trips-details.html?id=${encodeURIComponent(doc.id)}">
-                    <span class="ph"><img src="${esc(best(tripImage))}" alt="" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 100vw, 66vw")}
+                    <span class="ph"><img src="${esc(best(tripImage))}" alt="" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 300vw, 66vw")}
                          onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
                     <span class="voyage-text">
                         <h2>${esc(trip.name)}</h2>
