@@ -4,6 +4,7 @@ import { onAuthStateChanged }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { storyFor, extrasFor } from "./js/trip-stories.js?v=1";
 
 
 const tripId = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
@@ -187,27 +188,49 @@ if (!tripId) {
                 </label>
             `).join("");
 
-            const galleryHTML = galleryImages.length > 0 ? `
-                <div class="trip-gallery-section">
-                    <h2>Trip Photo Gallery</h2>
-                    <div class="trip-gallery-list">
-                        ${galleryImages.map((item, index) => {
-                            const src = normalizeImageSource(item.image);
-                            const isEven = index % 2 === 0;
-                            return `
-                                <div class="trip-gallery-row ${isEven ? "image-right" : "image-left"}">
-                                    <div class="trip-gallery-image-wrap">
-                                        <img src="${best(src)}" alt="${trip.name} gallery photo" loading="lazy" decoding="async"${responsiveAttrs(src, "(max-width: 900px) 300vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
-                                    </div>
-                                                    <div class="trip-gallery-content">
-                                    ${item.caption ? `<p>${item.caption}</p>` : ""}
-                                </div>
-                                </div>
-                            `;
-                        }).join("")}
+            const story = storyFor(tripId, trip, galleryImages, boatOptions);
+            const extras = extrasFor(addons);
+
+            const shotHTML = (shot) => {
+                const src = normalizeImageSource(shot.src);
+                const caption = [shot.label ? `<strong>${escapeText(shot.label)}</strong>` : "", escapeText(shot.text || "")].filter(Boolean).join(" ");
+                return `
+                    <figure class="shot${shot.wide ? " wide" : ""}">
+                        <span class="ph"><img src="${escapeText(best(src))}" alt="" loading="lazy" decoding="async"${responsiveAttrs(src, shot.wide ? "(max-width: 900px) 300vw, 100vw" : "(max-width: 900px) 300vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
+                        ${caption ? `<figcaption>${caption}</figcaption>` : ""}
+                    </figure>
+                `;
+            };
+
+            const storyHTML = `
+                ${story.idea ? `<p class="story-idea">${escapeText(story.idea)}</p>` : ""}
+                ${story.shots.length ? `<div class="shots">${story.shots.map(shotHTML).join("")}</div>` : ""}
+                ${extras.length ? `
+                    <div class="extras${extras.length > 2 ? " many" : ""}">
+                        <div class="extras-head">
+                            <h2>Add to your day</h2>
+                            <p>Optional extras, chosen when you book.</p>
+                        </div>
+                        ${extras.map(shotHTML).join("")}
                     </div>
-                </div>
-            ` : "";
+                ` : ""}
+            `;
+
+            // Prices and guest limits come from the boats that run this trip.
+            const priced = boatOptions.filter((boat) => Number(boat.price) > 0);
+            const range = (list) => {
+                const numbers = list.map(Number).filter((n) => n > 0);
+                return numbers.length ? [Math.min(...numbers), Math.max(...numbers)] : null;
+            };
+            const prices = range(priced.map((boat) => boat.price));
+            const guests = range(priced.map((boat) => boat.capacity));
+            const facts = [
+                ["Departs", "Hurghada"],
+                ["Duration", String(trip.duration || "").toLowerCase()],
+                ["Guests", guests && `Up to ${guests[1]}${guests[0] === guests[1] ? "" : ", depending on the boat"}`],
+                ["Price", prices && `From ${prices[0].toLocaleString("en")} EGP per person`],
+                ["Included", story.included]
+            ].filter(([, value]) => value);
 
                         // Build boat selection cards
             const boatCardsHTML = boatOptions.map((opt, index) => {
@@ -252,15 +275,18 @@ if (!tripId) {
             tripInfo.innerHTML = `
                 <section class="opener">
                     <img src="${best(cover)}"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")} alt="" fetchpriority="high" decoding="async">
-                    <div class="opener-text"><h1>${trip.name}</h1></div>
+                    <div class="opener-text">
+                        <h1>${escapeText(story.title)}</h1>
+                        ${story.line ? `<p>${escapeText(story.line)}</p>` : ""}
+                        <button type="button" class="pill pill-light" id="to-booking">Book this trip</button>
+                    </div>
                 </section>
 
                 <div class="trip-data">
-                    <p><strong>Location:</strong> ${trip.location}</p>
-                    <p><strong>Duration:</strong> ${trip.duration}</p>
+                    ${facts.map(([label, value]) => `<p><strong>${label}</strong> ${escapeText(value)}</p>`).join("")}
                 </div>
 
-                ${galleryHTML}
+                ${storyHTML}
 
                 <div class="trip-booking-layout">
                     ${boatOptions.length > 0 ? `
@@ -317,6 +343,11 @@ if (!tripId) {
 
 
             updateBookingAccountHint();
+            document.title = `${story.title} | Bahara`;
+            document.getElementById("to-booking").addEventListener("click", () => {
+                document.querySelector(".trip-booking-layout").scrollIntoView({ behavior: "smooth" });
+            });
+            showNextTrip();
 
             // Boat card image slideshow navigation
             document.querySelectorAll(".boat-slide-nav").forEach((btn) => {
@@ -752,14 +783,36 @@ function updateBookingAccountHint() {
         if (nameInput && !nameInput.value.trim() && user.displayName) {
             nameInput.value = user.displayName;
         }
-        hint.innerHTML = `Signed in as ${escapeHintText(user.email || "")} &middot; this trip will appear in <a href="account.html">My Account</a>.`;
+        hint.innerHTML = `Signed in as ${escapeText(user.email || "")} &middot; this trip will appear in <a href="account.html">My Account</a>.`;
         return;
     }
 
     hint.innerHTML = `<a href="account.html">Sign in or create an account</a> to keep this trip in My Account.`;
 }
 
-function escapeHintText(value) {
+// One large photo that leads on to the next trip in the list.
+async function showNextTrip() {
+    try {
+        const trips = (await getDocs(collection(db, "trips"))).docs;
+        const here = trips.findIndex((item) => item.id === tripId);
+        const next = trips[(here + 1) % trips.length];
+        if (!next || next.id === tripId) return;
+
+        const trip = next.data();
+        const src = normalizeImageSource(trip.background || trip.gallery?.[0]?.image || trip.gallery?.[0] || trip.boatOptions?.[0]?.images?.[0]);
+        const cover = /sunset_trip/.test(src) ? "sunset_2.jpeg" : src;
+        tripInfo.insertAdjacentHTML("beforeend", `
+            <a class="next-trip" href="trips-details.html?id=${encodeURIComponent(next.id)}">
+                <span class="ph"><img src="${escapeText(best(cover))}" alt="" loading="lazy" decoding="async"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")}></span>
+                <span class="next-text"><span>Next trip</span><strong>${escapeText(storyFor(next.id, trip, [], []).title)}</strong></span>
+            </a>
+        `);
+    } catch (error) {
+        console.warn("Could not load the next trip.", error);
+    }
+}
+
+function escapeText(value) {
     return String(value).replace(/[&<>"']/g, (character) => ({
         "&": "&amp;",
         "<": "&lt;",

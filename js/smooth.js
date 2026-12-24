@@ -10,7 +10,7 @@
     root.classList.add("has-motion");
 
     /* ---- Headings, one word at a time ---- */
-    var HEADS = ".scene h1,.scene h2,.sec h2,.charter h2,.opener h1,.voyage h2,.after h2,.boat-title,.boat-trips h2,.trip-gallery-section h2,.choose-boat-title,.section-header-compact h2," +
+    var HEADS = ".scene h1,.scene h2,.sec h2,.charter h2,.opener h1,.voyage h2,.after h2,.boat-title,.boat-trips h2,.extras h2,.choose-boat-title,.section-header-compact h2," +
         ".fleet-section-title,.fleet-charter-cta h3,.about-split-text h2,.our-team>h2,.why-us>h2";
     function split(el, cls) {
         if (el.children.length || !el.textContent.trim()) return;
@@ -31,7 +31,7 @@
         ".sec-head > :not(h2)", ".slide", ".boats li", ".fleet-v2 figure", ".below li > div > *", ".why > div", ".charter > div > :not(h2)",
         ".opener-text > :not(h1)", ".voyage", ".say .traits li", ".after p", ".fleet-card", ".fleet-section-subtitle", ".about-split-text > :not(h2)", ".about-split-media",
         ".feature-card", ".team-card", ".contact-method", ".contact-form",
-        ".trip-data", ".trip-gallery-row", ".boat-options-section", ".boat-gallery-block",
+        ".trip-data", ".story-idea", ".shot", ".extras-head > p", ".next-text", ".boat-options-section", ".boat-gallery-block",
         ".boat-summary-card", ".section-header-compact p", ".spec-card", ".facility-card", ".experience-card", ".banner-inner", ".foot-in > div"
     ].join(",");
     var seen = new WeakSet();
@@ -64,7 +64,7 @@
             el.classList.add("ease-in");
             io.observe(el);
         });
-        frames = [].slice.call(document.querySelectorAll(".slide .ph,.voyage .ph,.fleet-v2 figure,.charter,.about-split-media,.fleet-image,.trip-gallery-image-wrap,.team-photo"));
+        frames = [].slice.call(document.querySelectorAll(".slide .ph,.voyage .ph,.fleet-v2 figure,.charter,.about-split-media,.fleet-image,.shot .ph,.next-trip .ph,.team-photo"));
         frames.forEach(function (f) { f.classList.add("drift"); });
         hero = document.querySelector(".hero-v2,.opener");
         charters = [].slice.call(document.querySelectorAll(".charter"));

@@ -567,4 +567,35 @@ body .modern-fleet-card .fleet-image.drift img{height:118%!important;inset:0 0 a
   .charter p{margin:22px 0 36px}
   .foot-in{gap:48px}.foot h3{margin-bottom:14px}.foot-end{margin-top:60px}
 }
+/* ---------- A trip, told like a case study ---------- */
+.trip-page .opener .pill{margin-top:36px}
+.trip-page .trip-data{gap:22px clamp(32px,5vw,88px)!important;padding:26px 0!important}
+.trip-page .trip-data p{font-size:16px!important}.trip-page .trip-data strong{display:block;margin-bottom:4px;font-size:14px;font-weight:400!important;color:#42535f}
+.trip-page .trip-info>.story-idea{max-width:27em!important;margin:clamp(72px,9vw,150px) 0!important;color:var(--navy)!important;font-size:clamp(22px,2.3vw,36px)!important;font-weight:300!important;line-height:1.42!important;letter-spacing:-.012em;text-align:left!important;text-wrap:pretty}
+.shots,.extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(56px,7vw,112px) clamp(20px,3vw,48px)}
+.shot{margin:0;min-width:0}.shot .ph{display:block;overflow:hidden;aspect-ratio:4/5;background:var(--mist)}
+.shot .ph img,.next-trip .ph img{display:block;width:100%;height:100%;object-fit:cover}
+.shot figcaption{max-width:44ch;margin-top:18px;font-size:15px;line-height:1.55;color:#42535f}.shot figcaption strong{margin-right:.5em;font-weight:500;color:var(--navy)}
+.shot.wide{grid-column:1/-1;margin-inline:calc(-1*var(--pad))}.shot.wide .ph{aspect-ratio:2/1}.shot.wide figcaption{padding-left:var(--pad);max-width:none}
+.extras{grid-template-columns:repeat(3,minmax(0,1fr));margin:clamp(96px,12vw,190px) 0 0}
+.extras h2{margin:0 0 20px;font-size:clamp(28px,3vw,46px);font-weight:275;line-height:1.14;letter-spacing:-.022em;color:var(--navy)}
+.extras-head p{max-width:26ch;margin:0;font-size:16px;color:#42535f}.extras.many .extras-head{grid-column:1/-1}.extras.many .extras-head p{max-width:none}
+.extras.many{row-gap:clamp(36px,5vw,72px)}
+.trip-page .trip-booking-layout{margin-top:clamp(96px,12vw,190px)!important;scroll-margin-top:48px}
+.addon-name{display:inline-block;text-transform:lowercase}.addon-name::first-letter{text-transform:uppercase}
+.trip-page .trip-info{padding-bottom:0!important}
+.next-trip{position:relative;display:block;margin:clamp(96px,12vw,190px) calc(-1*var(--pad)) 0;color:#fff;text-decoration:none;overflow:hidden}
+.next-trip .ph{display:block;height:clamp(360px,62svh,680px);overflow:hidden}
+.next-trip::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(6,18,28,.12),rgba(6,18,28,.68));transition:opacity .8s}.next-trip:hover::after{opacity:.8}
+.next-text{position:absolute;z-index:1;inset:auto var(--pad) clamp(36px,5vw,72px);font-size:16px}
+.next-text strong{display:block;margin-top:10px;font-size:clamp(34px,4.8vw,76px);font-weight:250;line-height:1.08;letter-spacing:-.028em}
+@media(max-width:900px){
+  .extras{grid-template-columns:repeat(2,minmax(0,1fr))}.extras-head{grid-column:1/-1}
+  .shot.wide .ph{aspect-ratio:4/3}
+}
+@media(max-width:700px){
+  .trip-page .trip-data{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .shots,.extras{grid-template-columns:minmax(0,1fr);row-gap:44px}.extras.many{row-gap:44px}
+  .shot figcaption{margin-top:14px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
