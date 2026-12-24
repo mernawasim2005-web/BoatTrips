@@ -20,7 +20,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=9">
+    <link rel="stylesheet" href="site.css?v=11">
 </head>
 
 <body class="home-page">
@@ -31,7 +31,6 @@
                 <a href="trips.html">Trips</a>
                 <a href="fleet.html">Our Fleet</a>
             </div>
-            <a class="bar-fleet" href="fleet.html">Our Fleet</a>
             <a class="bar-logo" href="index.html" aria-label="Bahara home"><img class="lg-navy" src="images/bahara-navy.svg" alt="Bahara" width="1018" height="113"><img class="lg-white" src="images/bahara-white.svg" alt="" width="1018" height="113"></a>
             <div class="bar-side bar-right">
                 <a href="contact.html">Contact</a>
@@ -43,114 +42,151 @@
 
     <main>
 
-    <!-- Full screen: one trip at a time, with the others along the bottom -->
-    <section class="lead" id="lead" aria-label="Our trips">
-        <h1 class="lead-label">Boat trips and private charters, Hurghada</h1>
-        <div class="lead-slides" id="lead-slides">
-            <article class="lead-slide is-on">
-                <video src="trips-waves-video.mp4" poster="images/trips-poster.jpg" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
-                <div class="lead-text"><h2>Sunset</h2><a class="pill pill-light" href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP" aria-label="Discover the Sunset trip">Discover more</a></div>
-            </article>
-            <article class="lead-slide">
-                <img src="photos/white_island.webp" srcset="photos/white_island-900.webp 900w, photos/white_island.webp 1764w" sizes="(max-width: 900px) 250vw, 100vw" alt="" loading="lazy" fetchpriority="low" decoding="async">
-                <img src="photos/boat1_2.webp" srcset="photos/boat1_2-900.webp 900w, photos/boat1_2.webp 2114w" sizes="(max-width: 900px) 250vw, 100vw" alt="" loading="lazy" fetchpriority="low" decoding="async">
-                <div class="lead-text"><h2>White Island</h2><a class="pill pill-light" href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d" aria-label="Discover the White Island trip">Discover more</a></div>
-            </article>
-            <article class="lead-slide">
-                <img src="photos/boat2_1.webp" srcset="photos/boat2_1-900.webp 900w, photos/boat2_1.webp 2200w" sizes="(max-width: 900px) 250vw, 100vw" alt="" style="object-position:50% 100%" loading="lazy" fetchpriority="low" decoding="async">
-                <img src="photos/boat2_2.webp" srcset="photos/boat2_2-900.webp 900w, photos/boat2_2.webp 2200w" sizes="(max-width: 900px) 250vw, 100vw" alt="" loading="lazy" fetchpriority="low" decoding="async">
-                <div class="lead-text"><h2>Fishing</h2><a class="pill pill-light" href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3" aria-label="Discover the Fishing trip">Discover more</a></div>
-            </article>
-            <article class="lead-slide">
-                <img src="photos/prince1_4.webp" srcset="photos/prince1_4-900.webp 900w, photos/prince1_4.webp 1500w" sizes="(max-width: 900px) 250vw, 100vw" alt="" style="object-position:50% 20%" loading="lazy" fetchpriority="low" decoding="async">
-                <img src="photos/boat3_1.webp" srcset="photos/boat3_1-900.webp 900w, photos/boat3_1.webp 2200w" sizes="(max-width: 900px) 250vw, 100vw" alt="" loading="lazy" fetchpriority="low" decoding="async">
-                <div class="lead-text"><h2>Transportation</h2><a class="pill pill-light" href="trips-details.html?id=wuLojLPAzNthJj8xcrP8" aria-label="Discover the Transportation trip">Discover more</a></div>
-            </article>
-        </div>
-        <div class="lead-foot">
-            <div class="lead-tabs" id="lead-tabs" role="group" aria-label="Choose a trip to see">
-                <button type="button" aria-pressed="true"><span>Sunset</span></button>
-                <button type="button" aria-pressed="false"><span>White Island</span></button>
-                <button type="button" aria-pressed="false"><span>Fishing</span></button>
-                <button type="button" aria-pressed="false"><span>Transportation</span></button>
+    <!-- Hero: one scene per trip, chosen from the row of thumbnails -->
+    <section class="hero-v2" aria-label="Featured trips">
+        <div class="scene is-on">
+            <img src="photos/ourfleet_pic.webp" srcset="photos/ourfleet_pic-900.webp 900w, photos/ourfleet_pic.webp 1080w" sizes="(max-width: 900px) 300vw, 100vw" alt="A boat cutting through deep blue water, seen from above" fetchpriority="high" decoding="async">
+            <div class="scene-text">
+                <h1>Discover the Red Sea</h1>
+                <p>Boat trips, islands and snorkeling from Hurghada.</p>
+                <a class="pill pill-light" href="trips.html">Explore trips</a>
             </div>
-            <button type="button" class="lead-pause" id="lead-pause">Pause</button>
+        </div>
+        <div class="scene">
+            <img src="photos/white_island.webp" srcset="photos/white_island-900.webp 900w, photos/white_island.webp 1764w" sizes="(max-width: 900px) 300vw, 100vw" alt="Turquoise shallows and white sand from above" decoding="async">
+            <div class="scene-text">
+                <h2>White Island</h2>
+                <p>Snorkeling, white sand and a search for dolphins. 4 hours.</p>
+                <a class="pill pill-light" href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d">View trip</a>
+            </div>
+        </div>
+        <div class="scene">
+            <video autoplay muted loop playsinline preload="none" poster="images/trips-poster.jpg" aria-hidden="true" tabindex="-1">
+                <source data-src="trips-waves-video.mp4" type="video/mp4">
+            </video>
+            <div class="scene-text">
+                <h2>Sunset</h2>
+                <p>Calm evening water and open views. 2 hours.</p>
+                <a class="pill pill-light" href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP">View trip</a>
+            </div>
+        </div>
+        <div class="scene">
+            <img src="photos/fishing_trip.webp" srcset="photos/fishing_trip-900.webp 900w, photos/fishing_trip.webp 2200w" sizes="(max-width: 900px) 300vw, 100vw" alt="Fishing rod over the side at sunrise" loading="lazy" decoding="async">
+            <div class="scene-text">
+                <h2>Fishing</h2>
+                <p>Bait, line and weights included. 6 hours.</p>
+                <a class="pill pill-light" href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3">View trip</a>
+            </div>
+        </div>
+        <div class="hero-tabs">
+            <button type="button" class="is-on">Red Sea</button>
+            <button type="button">White Island</button>
+            <button type="button">Sunset</button>
+            <button type="button">Fishing</button>
+            <button type="button" class="hero-pause">Pause</button>
         </div>
     </section>
 
-    <!-- The boats -->
-    <section class="deck" aria-label="Our boats">
-        <div class="deck-head">
-            <div><h2>The fleet</h2><p id="fleet-line">Eight boats in Hurghada</p></div>
-            <p class="deck-count" aria-hidden="true"><span id="deck-now">01</span><i><b id="deck-line"></b></i><span id="deck-all">08</span></p>
+    <!-- One sentence that lights up as you scroll -->
+    <section class="say">
+        <p>We are a passionate team dedicated to giving you the best boat trip experience in the Red Sea, from the first message to the last swim.</p>
+    </section>
+
+    <!-- Trips -->
+    <section class="sec trips-rail">
+        <div class="sec-head">
+            <h2>Choose your day at sea</h2>
+            <div class="rail-nav">
+                <button type="button" class="rail-prev" aria-label="Previous trips"></button>
+                <button type="button" class="rail-next" aria-label="More trips"></button>
+            </div>
         </div>
-        <ul class="cards" id="home-boats">
-            <li><a href="boat-details.html?id=60KOn42jCI9XpjgplSdZ">
-                <span class="ph"><img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Boat 1</h3><p>Up to 6 guests</p></a></li>
-            <li><a href="boat-details.html?id=AlkRVafYYm5f7eu1cqrY">
-                <span class="ph"><img src="photos/boat3_1.webp" srcset="photos/boat3_1-900.webp 900w, photos/boat3_1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Boat 3</h3><p>Up to 10 guests</p></a></li>
-            <li><a href="boat-details.html?id=LAS9gQfqJdabGxJTmVF7">
-                <span class="ph"><img src="photos/boat2_2.webp" srcset="photos/boat2_2-900.webp 900w, photos/boat2_2.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Viga</h3><p>Up to 8 guests</p></a></li>
-            <li><a href="boat-details.html?id=YZq2tX6lgKyxFODrHXIf">
-                <span class="ph"><img src="photos/talah1.webp" srcset="photos/talah1-900.webp 900w, photos/talah1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>TALAH</h3><p>Up to 5 guests</p></a></li>
-            <li><a href="boat-details.html?id=bwOgtKq0dXTXUy8nH4M8">
-                <span class="ph"><img src="photos/prince1_1.webp" srcset="photos/prince1_1-900.webp 900w, photos/prince1_1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Prince 1</h3><p>Up to 12 guests</p></a></li>
-            <li><a href="boat-details.html?id=nUKZ7t3bsD50PCSU8652">
-                <span class="ph"><img src="photos/boat4_1.webp" srcset="photos/boat4_1-900.webp 900w, photos/boat4_1.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Boat 4</h3><p>Up to 8 guests</p></a></li>
-            <li><a href="boat-details.html?id=oxX9ZRzWCnjH79pH8Ubx">
-                <span class="ph"><img src="photos/boat6.2.webp" srcset="photos/boat6.2-900.webp 900w, photos/boat6.2.webp 2200w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>Boat 6</h3><p>Up to 7 guests</p></a></li>
-            <li><a href="boat-details.html?id=wBlLojeV8Z9vFW20WlTM">
-                <span class="ph"><img src="photos/alia1.webp" srcset="photos/alia1-900.webp 900w, photos/alia1.webp 1404w" sizes="(max-width: 700px) 200vw, 50vw" alt="" loading="lazy" decoding="async"></span>
-                <h3>ALIA</h3><p>Up to 15 guests</p></a></li>
+        <ul class="rail" id="home-trips">
+            <li class="slide"><a href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3">
+                <span class="ph"><img src="photos/fishing_trip.webp" srcset="photos/fishing_trip-900.webp 900w, photos/fishing_trip.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async"></span>
+                <h3>Fishing Trip</h3><p>6 hours, from 1,500 EGP per boat</p><span class="pill">View trip</span></a></li>
+            <li class="slide"><a href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP">
+                <span class="ph"><img src="photos/sunset_trip.webp" srcset="photos/sunset_trip-900.webp 900w, photos/sunset_trip.webp 1323w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async"></span>
+                <h3>Sunset Trip</h3><p>2 Hours, from 1,500 EGP per boat</p><span class="pill">View trip</span></a></li>
+            <li class="slide"><a href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d">
+                <span class="ph"><img src="photos/white_island.webp" srcset="photos/white_island-900.webp 900w, photos/white_island.webp 1764w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async"></span>
+                <h3>Snorkeling / White island Trip</h3><p>4 hours, from 1,500 EGP per boat</p><span class="pill">View trip</span></a></li>
+            <li class="slide"><a href="trips-details.html?id=wuLojLPAzNthJj8xcrP8">
+                <span class="ph"><img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async"></span>
+                <h3>Transportation Trip</h3><p>6 hours, from 1,800 EGP per boat</p><span class="pill">View trip</span></a></li>
         </ul>
-        <div class="round-nav">
-            <button type="button" id="deck-next" aria-label="Next boats"></button>
-            <button type="button" id="deck-prev" aria-label="Previous boats"></button>
+    </section>
+
+    <!-- Fleet -->
+    <section class="sec">
+        <div class="fleet-v2">
+            <div>
+                <h2>Our fleet</h2>
+                <ul class="boats" id="home-boats">
+                <li><a href="boat-details.html?id=60KOn42jCI9XpjgplSdZ" data-photo="photos/boat1.webp" class="is-on">
+                    <img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Boat 1</span><span class="boat-guests">Up to 6 guests</span></a></li>
+                <li><a href="boat-details.html?id=AlkRVafYYm5f7eu1cqrY" data-photo="photos/boat3_1.webp">
+                    <img src="photos/boat3_1.webp" srcset="photos/boat3_1-900.webp 900w, photos/boat3_1.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Boat 3</span><span class="boat-guests">Up to 10 guests</span></a></li>
+                <li><a href="boat-details.html?id=LAS9gQfqJdabGxJTmVF7" data-photo="photos/boat2_2.webp">
+                    <img src="photos/boat2_2.webp" srcset="photos/boat2_2-900.webp 900w, photos/boat2_2.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Viga</span><span class="boat-guests">Up to 8 guests</span></a></li>
+                <li><a href="boat-details.html?id=YZq2tX6lgKyxFODrHXIf" data-photo="photos/talah1.webp">
+                    <img src="photos/talah1.webp" srcset="photos/talah1-900.webp 900w, photos/talah1.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">TALAH</span><span class="boat-guests">Up to 5 guests</span></a></li>
+                <li><a href="boat-details.html?id=bwOgtKq0dXTXUy8nH4M8" data-photo="photos/prince1_1.webp">
+                    <img src="photos/prince1_1.webp" srcset="photos/prince1_1-900.webp 900w, photos/prince1_1.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Prince 1</span><span class="boat-guests">Up to 12 guests</span></a></li>
+                <li><a href="boat-details.html?id=nUKZ7t3bsD50PCSU8652" data-photo="photos/boat4_1.webp">
+                    <img src="photos/boat4_1.webp" srcset="photos/boat4_1-900.webp 900w, photos/boat4_1.webp 2200w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Boat 4</span><span class="boat-guests">Up to 8 guests</span></a></li>
+                <li><a href="boat-details.html?id=oxX9ZRzWCnjH79pH8Ubx" data-photo="photos/boat6.1.webp">
+                    <img src="photos/boat6.1.webp" srcset="photos/boat6.1-900.webp 900w, photos/boat6.1.webp 1500w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">Boat 6</span><span class="boat-guests">Up to 7 guests</span></a></li>
+                <li><a href="boat-details.html?id=wBlLojeV8Z9vFW20WlTM" data-photo="photos/alia1.webp">
+                    <img src="photos/alia1.webp" srcset="photos/alia1-900.webp 900w, photos/alia1.webp 1404w" sizes="(max-width: 700px) 300vw, 1100px" alt="" loading="lazy" decoding="async">
+                    <span class="boat-name">ALIA</span><span class="boat-guests">Up to 15 guests</span></a></li>
+                </ul>
+                <a class="pill" href="fleet.html">See the whole fleet</a>
+            </div>
+            <figure><img id="boat-photo" src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 900px) 92px, 55vw" alt="The selected boat"></figure>
         </div>
     </section>
 
-    <!-- The trips, side by side -->
-    <section class="routes depth">
-        <div class="routes-head">
-            <h2>Days at sea</h2>
-            <p id="price-line">From 1,500 EGP per person, for two to six hours on the Red Sea.</p>
-            <a class="pill" href="trips.html">See all trips</a>
+    <!-- In the water -->
+    <section class="sec below">
+        <div class="sec-head">
+            <h2>Then get in the water</h2>
+            <p>Reef shallow trips and dolphin encounters in the clear Red Sea water.</p>
         </div>
-        <ul id="home-trips">
-            <li><a href="trips-details.html?id=IYmGSTzFiECnJjbFY9PP"><h3>Sunset</h3><span>2 hours</span><span>From 1,500 EGP</span></a></li>
-            <li><a href="trips-details.html?id=bqaOk5yTJHpBYngbUC1d"><h3>White Island</h3><span>4 hours</span><span>From 1,500 EGP</span></a></li>
-            <li><a href="trips-details.html?id=5NJtAQJBb70e7jGZHBr3"><h3>Fishing</h3><span>6 hours</span><span>From 1,500 EGP</span></a></li>
-            <li><a href="trips-details.html?id=wuLojLPAzNthJj8xcrP8"><h3>Transportation</h3><span>6 hours</span><span>From 1,800 EGP</span></a></li>
+        <ul>
+            <li><img src="photos/snorkeling.webp" srcset="photos/snorkeling-900.webp 900w, photos/snorkeling.webp 1324w" sizes="(max-width: 900px) 300vw, 55vw" alt="Reef fish over coral in shallow water" loading="lazy" decoding="async">
+                <div><h3>Snorkeling</h3><p>Coral reefs and tropical fish, just under the surface.</p></div></li>
+            <li><img src="photos/diving.webp" srcset="photos/diving-900.webp 900w, photos/diving.webp 1212w" sizes="(max-width: 900px) 300vw, 55vw" alt="Diver beside a reef wall" loading="lazy" decoding="async">
+                <div><h3>Diving</h3><p>Add a dive to your trip when you book.</p></div></li>
+            <li><img src="photos/dolphin_house.webp" srcset="photos/dolphin_house-900.webp 900w, photos/dolphin_house.webp 2160w" sizes="(max-width: 900px) 300vw, 55vw" alt="Dolphins leaping at sunset" loading="lazy" decoding="async">
+                <div><h3>Dolphin House</h3><p>Cruise out for the chance to see dolphins.</p></div></li>
         </ul>
     </section>
 
-    <!-- What the price covers -->
-    <section class="sec terms">
-        <h2>The details</h2>
-        <dl>
-            <div><dt>Included</dt><dd>The boat and its crew. Snorkeling on the White Island trip. Bait, line and weights when you fish.</dd></div>
-            <div><dt>Extra, if you want it</dt><dd id="extras-line">An extra hour, 1,100 EGP per boat. Diving, 400 to 450 EGP per person. Dolphin House, 500 to 600 EGP per boat.</dd></div>
-            <div><dt>What changes it</dt><dd>The boat you choose. Each trip page lists the boats that run it.</dd></div>
-            <div><dt>Well maintained boats</dt><dd>Checked and cleaned before each departure.</dd></div>
-            <div><dt>Dolphins</dt><dd>They are wild. We go and look, but nobody can promise them.</dd></div>
-            <div><dt>Departure time</dt><dd>You pick the date here, and we confirm the time with you on WhatsApp.</dd></div>
-        </dl>
+    <!-- Why Choose Us -->
+    <section class="sec">
+        <div class="sec-head"><h2>A relaxed, safe day on the water</h2></div>
+        <div class="why">
+            <div><h3>Well Maintained Boats</h3><p>Comfortable, well maintained boats run by an experienced local crew.</p></div>
+            <div><h3>Private Charters</h3><p>Have the whole boat to yourselves, with the route, stops and pace planned around your group.</p></div>
+            <div><h3>Easy Booking</h3><p>Pick your trip, choose your extras and confirm your booking in minutes.</p></div>
+        </div>
     </section>
 
     <!-- Private charter -->
-    <section class="whole whole-full">
-        <figure><img src="photos/sunset_3.webp" srcset="photos/sunset_3-900.webp 900w, photos/sunset_3.webp 2268w" sizes="(max-width: 900px) 200vw, 100vw" alt="Dusk over the sea, seen from the back of the boat" loading="lazy" decoding="async"></figure>
+    <section class="charter">
+        <img src="photos/boat1_4.webp" srcset="photos/boat1_4-900.webp 900w, photos/boat1_4.webp 2200w" sizes="(max-width: 900px) 300vw, 100vw" alt="" loading="lazy" decoding="async">
         <div>
-            <h2>Private charter</h2>
-            <p>The boat is yours for the day, with the route, the stops and the pace planned around you: Orange Bay, Giftun Island, Dolphin Reef, or wherever the sunset is.</p>
-            <a class="pill" href="https://wa.me/201272735606?text=Hello%20Bahara,%20I%20would%20like%20to%20ask%20about%20a%20private%20charter." target="_blank" rel="noopener">Arrange a charter</a>
+            <h2>Looking for a private charter?</h2>
+            <p>We tailor private trips to Orange Bay, Giftun Island, Dolphin Reef, and sunset spots.</p>
+            <a class="pill pill-light" href="https://wa.me/201272735606?text=Hello%20Bahara,%20I%20would%20like%20to%20inquire%20about%20a%20private%20boat%20charter." target="_blank" rel="noopener">Ask on WhatsApp</a>
         </div>
     </section>
 
@@ -179,11 +215,12 @@
         <p class="foot-end">&copy; Bahara. All rights reserved.</p>
     </footer>
 
-    <script src="js/site.js?v=52" defer></script>
-    <script src="js/smooth.js?v=54" defer></script>
-    <script src="js/touch.js?v=2" defer></script>
-    <script src="js/home-ui.js?v=53" defer></script>
-    <script type="module" src="js/home.js?v=55"></script>
+    <script src="js/site.js?v=53" defer></script>
+    <script src="js/smooth.js?v=55" defer></script>
+    <script src="js/touch.js?v=4" defer></script>
+    <script src="js/defer-media.js?v=50" defer></script>
+    <script src="js/home-ui.js?v=55" defer></script>
+    <script type="module" src="js/home.js?v=57"></script>
 
 </body>
 

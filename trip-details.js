@@ -4,7 +4,7 @@ import { onAuthStateChanged }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=3";
+import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=5";
 import { cleanPhone } from "./js/phone.js?v=1";
 
 
@@ -189,7 +189,7 @@ if (!tripId) {
                 </label>
             `).join("");
 
-            const story = storyFor(tripId, trip, galleryImages, boatOptions);
+            const story = storyFor(tripId, trip, galleryImages);
             const extras = extrasFor(addons);
 
             const shotHTML = (shot) => {
@@ -204,10 +204,10 @@ if (!tripId) {
             };
 
             const storyHTML = `
-                ${story.idea ? `<div class="idea depth"><p class="story-idea">${escapeText(story.idea)}</p></div>` : ""}
-                ${story.shots.length ? `<div class="shots" id="photos">${story.shots.map(shotHTML).join("")}</div>` : ""}
+                ${story.idea ? `<p class="story-idea">${escapeText(story.idea)}</p>` : ""}
+                ${story.shots.length ? `<div class="shots">${story.shots.map(shotHTML).join("")}</div>` : ""}
                 ${extras.length ? `
-                    <div class="extras${extras.length > 2 ? " many" : ""}" id="extras">
+                    <div class="extras${extras.length > 2 ? " many" : ""}">
                         <div class="extras-head">
                             <h2>Add to your day</h2>
                             <p>Optional extras, chosen when you book.</p>
@@ -229,7 +229,7 @@ if (!tripId) {
                 ["Departs", "Hurghada"],
                 ["Duration", String(trip.duration || "").toLowerCase()],
                 ["Guests", guests && `Up to ${guests[1]}${guests[0] === guests[1] ? "" : ", depending on the boat"}`],
-                ["Price", prices && `From ${prices[0].toLocaleString("en")} EGP per person`],
+                ["Price", prices && `From ${prices[0].toLocaleString("en")} EGP per boat`],
                 ["Included", story.included]
             ].filter(([, value]) => value);
 
@@ -263,7 +263,7 @@ if (!tripId) {
                         </div>
                         ${thumbnailsHTML}
                         <h4>${opt.boatName}</h4>
-                        <p>${opt.price == null ? "Price on request" : `${opt.price} EGP / person`}</p>
+                        <p>${opt.price == null ? "Price on request" : `${opt.price} EGP / boat`}</p>
                         <p class="boat-option-capacity">Up to ${opt.capacity} people</p>
                         <button type="button" class="pill choose-boat">Choose ${escapeText(opt.boatName)}</button>
                     </div>
@@ -284,22 +284,13 @@ if (!tripId) {
                     </div>
                 </section>
 
-                <nav class="subbar" aria-label="On this page">
-                    <strong>${escapeText(story.title)}</strong>
-                    <a href="#overview">Overview</a>
-                    ${story.shots.length ? '<a href="#photos">Photos</a>' : ""}
-                    ${extras.length ? '<a href="#extras">Extras</a>' : ""}
-                    <a href="#booking">Boats and dates</a>
-                    <a class="pill pill-solid" href="#booking">Book this trip</a>
-                </nav>
-
-                <div class="trip-data" id="overview">
+                <div class="trip-data">
                     ${facts.map(([label, value]) => `<p><strong>${label}</strong> ${escapeText(value)}</p>`).join("")}
                 </div>
 
                 ${storyHTML}
 
-                <div class="trip-booking-layout" id="booking">
+                <div class="trip-booking-layout">
                     ${boatOptions.length > 0 ? `
                         <div class="boat-options-section">
                             <h3 class="choose-boat-title">Choose your boat</h3>
@@ -639,7 +630,7 @@ if (!tripId) {
                     input.max = peopleCount;
                     if (parseInt(input.value) > peopleCount) input.value = peopleCount;
                 });
-                let total = selectedBoat.price * peopleCount;
+                let total = Number(selectedBoat.price); // for the whole boat, however many guests
 
                 document.querySelectorAll(".addon-checkbox:checked").forEach((checkbox) => {
                     const price = parseFloat(checkbox.dataset.price);
@@ -722,7 +713,7 @@ if (!tripId) {
                 }
 
                 const peopleCount = parseInt(document.getElementById("people-count").value) || 1;
-                let total = selectedBoat.price * peopleCount;
+                let total = Number(selectedBoat.price); // for the whole boat, however many guests
 
                 let selectedAddons = [];
                 document.querySelectorAll(".addon-checkbox:checked").forEach((checkbox) => {
@@ -893,7 +884,7 @@ async function showNextTrip() {
         tripInfo.insertAdjacentHTML("beforeend", `
             <a class="next-trip" href="trips-details.html?id=${encodeURIComponent(next.id)}">
                 <span class="ph"><img src="${escapeText(best(cover))}" alt=""${card.at ? ` style="object-position:${card.at}"` : ""} loading="lazy" decoding="async"${responsiveAttrs(cover, "(max-width: 900px) 300vw, 100vw")}></span>
-                <span class="next-text"><span>Next trip</span><strong>${escapeText(storyFor(next.id, trip, [], []).title)}</strong></span>
+                <span class="next-text"><span>Next trip</span><strong>${escapeText(storyFor(next.id, trip, []).title)}</strong></span>
             </a>
         `);
     } catch (error) {

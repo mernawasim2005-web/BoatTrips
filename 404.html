@@ -15,16 +15,14 @@
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=9">
+    <link rel="stylesheet" href="site.css?v=11">
     <style>
-        .lost { min-height: calc(100svh - var(--bar)); }
-        .lost h1 { margin: 0 0 22px; font-size: clamp(36px, 4vw, 64px); font-weight: 275; letter-spacing: -.028em; }
-        .lost-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
-        .lost-actions .pill { margin: 0; }
+        .lost-page .opener { height: 100svh; }
+        .lost-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
     </style>
 </head>
 
-<body class="lost-page">
+<body class="lost-page has-opener">
 
     <!-- Navigation -->
     <header class="bar">
@@ -33,7 +31,6 @@
                 <a href="trips.html">Trips</a>
                 <a href="fleet.html">Our Fleet</a>
             </div>
-            <a class="bar-fleet" href="fleet.html">Our Fleet</a>
             <a class="bar-logo" href="index.html" aria-label="Bahara home"><img class="lg-navy" src="images/bahara-navy.svg" alt="Bahara" width="1018" height="113"><img class="lg-white" src="images/bahara-white.svg" alt="" width="1018" height="113"></a>
             <div class="bar-side bar-right">
                 <a href="contact.html">Contact</a>
@@ -44,15 +41,15 @@
     </header>
 
 
-    <section class="whole lost">
-        <figure><img src="photos/talah1.webp" srcset="photos/talah1-900.webp 900w, photos/talah1.webp 2200w" sizes="(max-width: 900px) 200vw, 60vw" alt="One of our boats pulled up on the sand" fetchpriority="high" decoding="async"></figure>
-        <div>
+    <section class="opener aside">
+        <img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 900px) 300vw, 100vw" alt="One of the boats cruising on turquoise water" fetchpriority="high" decoding="async">
+        <div class="opener-text">
             <h1>We can't find that page</h1>
-            <p>The link may be old or mistyped. The boats are still here.</p>
+            <p>The link may be old or mistyped. Our trips and boats are all still here.</p>
             <div class="lost-actions">
-                <a class="pill" href="fleet.html">See the boats</a>
-                <a class="pill" href="trips.html">See the trips</a>
-                <a class="pill" href="https://wa.me/201272735606" target="_blank" rel="noopener">Ask on WhatsApp</a>
+                <a class="pill pill-light" href="trips.html">See Our Trips</a>
+                <a class="pill pill-light" href="index.html">Go to Home</a>
+                <a class="pill pill-light" href="https://wa.me/201272735606" target="_blank" rel="noopener">Ask on WhatsApp</a>
             </div>
         </div>
     </section>
@@ -82,8 +79,8 @@
         <p class="foot-end">&copy; Bahara. All rights reserved.</p>
     </footer>
 
-<script src="js/site.js?v=52" defer></script>
-    <script src="js/smooth.js?v=54" defer></script>
+<script src="js/site.js?v=53" defer></script>
+    <script src="js/smooth.js?v=55" defer></script>
 
 </body>
 

@@ -1,86 +1,82 @@
-/* Home page: the full-screen trips at the top, and the row of boats under them. */
+/* Home page interactions: hero slides, trip carousel, fleet preview. */
 (function () {
     "use strict";
-    var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+    var calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    /* One trip at a time. The tab along the bottom fills up while its photo is on
-       screen. Moves on by itself every 8 seconds until someone picks or pauses. */
-    var lead = document.getElementById("lead"), tabs = document.getElementById("lead-tabs"), pause = document.getElementById("lead-pause");
-    var paused = calm.matches, startX = null, startY = 0;
-    var all = function (selector) { return Array.prototype.slice.call(lead.querySelectorAll(selector)); };
-
-    // A film only loads and plays while it is the one on screen.
-    function run(film, on) {
-        if (!on || paused || lead.classList.contains("is-off")) return film.pause();
-        film.muted = true;
-        film.playbackRate = 0.6;
-        var going = film.play();
-        if (going) going.catch(function () { /* The still photo stays instead. */ });
-    }
-    function films() { all(".lead-slide").forEach(function (s) { var f = s.querySelector("video"); if (f) run(f, s.classList.contains("is-on")); }); }
+    /* Hero */
+    var hero = document.querySelector(".hero-v2");
+    var scenes = [].slice.call(hero.querySelectorAll(".scene"));
+    var tabs = [].slice.call(hero.querySelectorAll(".hero-tabs button:not(.hero-pause)"));
+    var pause = hero.querySelector(".hero-pause");
+    var STEP = 9000, now = 0, timer = 0, stopped = calm;
 
     function show(i) {
-        var slides = all(".lead-slide");
-        i = (i + slides.length) % slides.length;
-        slides.forEach(function (s, n) {
-            s.classList.toggle("is-on", n === i);
-            var film = s.querySelector("video");
-            if (film) run(film, n === i);
+        now = (i + scenes.length) % scenes.length;
+        scenes.forEach(function (s, n) { s.classList.toggle("is-on", n === now); s.inert = n !== now; });
+        tabs.forEach(function (t, n) {
+            t.classList.remove("is-on"); t.setAttribute("aria-pressed", String(n === now));
         });
-        all(".lead-tabs button").forEach(function (b, n) {
-            b.setAttribute("aria-pressed", String(n === i));
-            if (n === i && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({ left: b.offsetLeft - 22, behavior: calm.matches ? "auto" : "smooth" });
-        });
+        void hero.offsetWidth; // restart the progress line
+        tabs[now].classList.add("is-on");
+        plan();
     }
-    function now() { return all(".lead-slide").findIndex(function (s) { return s.classList.contains("is-on"); }); }
-    function setPaused(on) {
-        paused = on;
-        lead.classList.toggle("is-paused", on);
-        films();
-        pause.textContent = on ? "Play" : "Pause";
-        pause.setAttribute("aria-label", on ? "Play the changing photos" : "Pause the changing photos");
+    function plan() {
+        clearTimeout(timer);
+        if (!stopped && !document.hidden) timer = setTimeout(function () { show(now + 1); }, STEP);
     }
-    tabs.addEventListener("click", function (e) {
-        var b = e.target.closest("button");
-        if (b) { setPaused(true); show(all(".lead-tabs button").indexOf(b)); }
-    });
-    // The filling line is the clock, so what you see and when it moves always agree.
-    tabs.addEventListener("animationend", function (e) { if (e.animationName === "lead-fill" && !paused) show(now() + 1); });
-    pause.addEventListener("click", function () { setPaused(!paused); });
-    lead.addEventListener("focusin", function (e) { if (e.target.matches(".lead-text a:focus-visible")) setPaused(true); });
-    lead.addEventListener("touchstart", function (e) {
-        startX = e.target.closest(".lead-foot") ? null : e.touches[0].clientX; startY = e.touches[0].clientY;
-    }, { passive: true });
-    lead.addEventListener("touchend", function (e) {
-        if (startX === null) return;
-        var dx = e.changedTouches[0].clientX - startX, dy = e.changedTouches[0].clientY - startY;
-        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { show(now() + (dx < 0 ? 1 : -1)); setPaused(true); }
-    }, { passive: true });
-    document.addEventListener("lead-changed", function () { show(0); });
-    new IntersectionObserver(function (seen) { lead.classList.toggle("is-off", !seen[0].isIntersecting); films(); }).observe(lead);
-    setPaused(paused);
+    function setStopped(v) {
+        stopped = v;
+        hero.classList.toggle("is-paused", v);
+        pause.textContent = v ? "Play" : "Pause";
+        plan();
+    }
+    tabs.forEach(function (t, n) { t.addEventListener("click", function () { setStopped(true); show(n); }); });
+    pause.addEventListener("click", function () { setStopped(!stopped); if (!stopped) show(now); });
+    document.addEventListener("visibilitychange", function () { document.hidden ? clearTimeout(timer) : show(now); });
+    setStopped(stopped); show(0);
 
-    /* The boats: drag, swipe or use the arrows. */
-    var row = document.getElementById("home-boats"), next = document.getElementById("deck-next"), prev = document.getElementById("deck-prev");
-    var two = function (n) { return (n < 10 ? "0" : "") + n; };
-    function count() {
-        var cards = row.children, step = cards.length > 1 ? cards[1].offsetLeft - cards[0].offsetLeft : 1;
-        var end = row.scrollWidth - row.clientWidth, atEnd = row.scrollLeft >= end - 4;
-        var i = atEnd ? cards.length : Math.min(cards.length, Math.round(row.scrollLeft / step) + 1);
-        document.getElementById("deck-now").textContent = two(i);
-        document.getElementById("deck-all").textContent = two(cards.length);
-        document.getElementById("deck-line").style.width = (i / cards.length) * 100 + "%";
-        prev.disabled = row.scrollLeft < 4;
-        next.disabled = atEnd;
+    /* Trip carousel: a native scroller with two buttons */
+    var rail = document.getElementById("home-trips");
+    var prev = document.querySelector(".rail-prev"), next = document.querySelector(".rail-next");
+    function step(d) {
+        var card = rail.firstElementChild;
+        rail.scrollBy({ left: d * (card.getBoundingClientRect().width + 28), behavior: calm ? "auto" : "smooth" });
     }
-    function move(way) {
-        var step = row.children.length > 1 ? row.children[1].offsetLeft - row.children[0].offsetLeft : row.clientWidth;
-        row.scrollBy({ left: way * step * Math.max(1, Math.floor(row.clientWidth / step) - 1), behavior: calm.matches ? "auto" : "smooth" });
+    function ends() {
+        prev.disabled = rail.scrollLeft < 8;
+        next.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8;
+        prev.parentElement.hidden = rail.scrollWidth <= rail.clientWidth + 8;
     }
-    next.addEventListener("click", function () { move(1); });
-    prev.addEventListener("click", function () { move(-1); });
-    row.addEventListener("scroll", function () { requestAnimationFrame(count); }, { passive: true });
-    window.addEventListener("resize", count);
-    document.addEventListener("deck-changed", count);
-    count();
+    prev.addEventListener("click", function () { step(-1); });
+    next.addEventListener("click", function () { step(1); });
+    rail.addEventListener("scroll", ends, { passive: true });
+    window.addEventListener("resize", ends);
+    new MutationObserver(ends).observe(rail, { childList: true });
+    ends();
+
+    /* Fleet: pointing at a name shows that boat */
+    var list = document.getElementById("home-boats"), big = document.getElementById("boat-photo");
+    big.addEventListener("error", function () { if (!/photo-soon/.test(big.src)) big.src = "images/photo-soon.svg"; });
+    // Load the next photo first, then let it fade in over the current one.
+    function swap(src) {
+        var next = new Image();
+        next.alt = big.alt; next.id = "boat-photo";
+        next.onerror = function () { next.onerror = null; next.src = "images/photo-soon.svg"; };
+        next.onload = function () {
+            if (!list.querySelector('.is-on[data-photo="' + src + '"]')) return;
+            var old = big; big = next; old.removeAttribute("id");
+            old.parentNode.append(next);
+            setTimeout(function () { old.remove(); }, calm ? 0 : 1000);
+        };
+        next.src = src;
+    }
+    function pick(e) {
+        var a = e.target.closest && e.target.closest("a[data-photo]");
+        if (!a || a.classList.contains("is-on")) return;
+        list.querySelectorAll(".is-on").forEach(function (x) { x.classList.remove("is-on"); });
+        a.classList.add("is-on");
+        swap(a.dataset.photo);
+    }
+    list.addEventListener("pointerover", pick);
+    list.addEventListener("focusin", pick);
 })();

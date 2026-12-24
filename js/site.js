@@ -30,10 +30,10 @@
     document.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && bar.classList.contains("is-open")) { setOpen(false); menu.focus(); }
     });
-    window.matchMedia("(min-width: 701px)").addEventListener("change", function () { setOpen(false); });
+    window.matchMedia("(min-width: 901px)").addEventListener("change", function () { setOpen(false); });
 
     // Where a page opens on a full photo, the header sits over it until you scroll.
-    if (/has-opener/.test(document.body.className)) {
+    if (/home-page|has-opener/.test(document.body.className)) {
         var onScroll = function () { bar.classList.toggle("is-solid", window.scrollY > 40); };
         window.addEventListener("scroll", onScroll, { passive: true });
         onScroll();

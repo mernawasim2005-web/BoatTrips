@@ -2,8 +2,6 @@ import { doc, getDoc, collection, getDocs }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { noteFor, inOrder, isPractical } from "./js/boat-notes.js?v=2";
-import { cardFor } from "./js/trip-stories.js?v=3";
 
 const root = document.getElementById("boat-detail-root");
 
@@ -98,10 +96,6 @@ function renderBoat(id, boat, trips) {
         images = ["images/boat1.jpeg"];
     }
 
-    images = inOrder(id, boat, images);
-    // The rest of the photos, large, further down the page.
-    const plates = images.slice(1).filter((image) => !isPractical(image));
-
     const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 300vw, 64vw") }));
 
     // Only what is recorded for this boat. Nothing is shown when nothing is known.
@@ -126,7 +120,7 @@ function renderBoat(id, boat, trips) {
 
     const guests = boat.capacity ? `Up to ${boat.capacity} guests` : "";
     const aboutBoat = boat.description?.trim()
-        || `${noteFor(id, boat).note} ${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`.trim();
+        || `${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`;
     const statusLabel = {
         active: "Available for Charter",
         maintenance: "Scheduled Maintenance",
@@ -153,7 +147,6 @@ function renderBoat(id, boat, trips) {
                 <div class="boat-gallery-block">
                     <div class="boat-main-image-wrap">
                         <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name)}" class="boat-main-image" fetchpriority="high">
-                        <h1 class="boat-title">${escapeHtml(boat.name || "Red Sea Boat")}</h1>
                         <span class="boat-status-tag ${statusClass}">${escapeHtml(statusLabel)}</span>
                         ${images.length > 1 ? `
                             <button id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
@@ -164,24 +157,19 @@ function renderBoat(id, boat, trips) {
                     ${images.length > 1 ? `
                         <div class="boat-thumbs-row" id="boat-thumbs-row" role="tablist" aria-label="Boat photos">
                             ${images.map((img, idx) => `
-                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1} of ${images.length}"></button>
+                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1}">
+                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="${escapeHtml(boat.name)} thumbnail ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
+                                </button>
                             `).join("")}
                         </div>
                     ` : ""}
                 </div>
 
-                <nav class="subbar" aria-label="On this page">
-                    <strong>${escapeHtml(boat.name || "Boat")}</strong>
-                    <a href="#overview">Overview</a>
-                    ${plates.length ? '<a href="#photos">Photos</a>' : ""}
-                    ${facilities.length ? '<a href="#on-board">On board</a>' : ""}
-                    ${relevantTrips.length ? '<a href="#trips">Trips</a>' : ""}
-                    <a class="pill pill-solid" href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener">Enquire now</a>
-                </nav>
-
-                <!-- Summary -->
-                <div class="boat-summary-card depth" id="overview">
+                <!-- Summary Right -->
+                <div class="boat-summary-card">
                     <span class="boat-summary-eyebrow">Bahara fleet</span>
+                    <h1 class="boat-title">${escapeHtml(boat.name || "Red Sea Boat")}</h1>
+
                     <div class="boat-badge-row">
                         ${guests ? `<span class="boat-pill-badge capacity-pill">${escapeHtml(guests)}</span>` : ""}
                         ${boat.length ? `<span class="boat-pill-badge">${escapeHtml(boat.length)}</span>` : ""}
@@ -219,17 +207,15 @@ function renderBoat(id, boat, trips) {
                     <!-- Action Buttons -->
                     <div class="boat-action-buttons">
                         <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn boat-inquire-btn">
-                            Enquire on WhatsApp
+                            Inquire &amp; Book via WhatsApp
                         </a>
                     </div>
                 </div>
             </section>
 
-            ${plates.length ? `<section class="plates${plates.length % 2 ? "" : " is-even"}" id="photos" aria-label="Photos">
-                ${plates.map((image, i) => `<figure class="plate${i ? "" : " full"}"><span class="ph"><img src="${escapeHtml(best(image))}"${responsiveAttrs(image, i ? "(max-width: 700px) 200vw, 70vw" : "(max-width: 900px) 300vw, 100vw")} alt="" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></span></figure>`).join("")}
-            </section>` : ""}
+            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
-            ${facilities.length ? `<section class="boat-facilities-section" id="on-board">
+            ${facilities.length ? `<section class="boat-facilities-section">
                 <div class="section-header-compact">
                     <h2>On board</h2>
                 </div>
@@ -245,29 +231,28 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>` : ""}
 
-            ${relevantTrips.length ? `<section class="boat-trips" id="trips">
+            ${relevantTrips.length ? `<section class="boat-trips">
                 <h2>${runsTrips ? `Trips on ${escapeHtml(boat.name || "this boat")}` : "Our trips"}</h2>
                 ${relevantTrips.length > 1 ? '<ul class="rail">' : ""}${relevantTrips.map((t) => {
                     const mine = (t.boatOptions || []).find((o) => String(o.boatId || o.id || "") === id);
-                    const card = cardFor(t.id, t);
-                    const pic = card.card || t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
-                    const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per person` : ""].filter(Boolean).join(", ");
+                    const pic = t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
+                    const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per boat` : ""].filter(Boolean).join(", ");
                     if (relevantTrips.length === 1) return `<a class="voyage" href="trips-details.html?id=${encodeURIComponent(t.id)}">
                         <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 300vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
-                        <span class="voyage-text"><h3>${escapeHtml(card.title)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
+                        <span class="voyage-text"><h3>${escapeHtml(t.name)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
                     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
                         <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async"></span>
-                        <h3>${escapeHtml(card.title)}</h3><p>${escapeHtml(facts)}</p></a></li>`;
+                        <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
                 }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
             </section>` : ""}
 
             <!-- Final Inquiry Banner -->
             <section class="boat-charter-banner">
                 <div class="banner-inner">
-                    <h2>Charter ${escapeHtml(boat.name || "this boat")}</h2>
+                    <h2>Ready for a Private Red Sea Cruise?</h2>
                     <p>Send us your date and how many you are, and we will help you plan the day.</p>
                     <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
-                        Enquire on WhatsApp
+                        Chat on WhatsApp (0127 273 5606)
                     </a>
                 </div>
             </section>

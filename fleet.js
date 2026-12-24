@@ -3,7 +3,6 @@ import { collection, getDocs }
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
-import { noteFor, inOrder, inWords, capital } from "./js/boat-notes.js?v=2";
 
 const fleetContainer = document.getElementById("fleet-container");
 const standaloneBoatsPage = fleetContainer?.dataset.standalone === "true";
@@ -52,12 +51,6 @@ try {
             </div>
         `;
     } else {
-        const sizes = activeBoats.map((boat) => Number(boat.capacity)).filter((n) => n > 0);
-        const line = document.getElementById("fleet-line");
-        if (line && sizes.length) {
-            const [low, high] = [Math.min(...sizes), Math.max(...sizes)];
-            line.textContent = `${capital(inWords(activeBoats.length))} ${activeBoats.length === 1 ? "boat" : "boats"}, for ${low === high ? `up to ${inWords(high)} people` : `${inWords(low)} people or ${inWords(high)}`}`;
-        }
         fleetContainer.innerHTML = activeBoats.map((boat, boatIndex) => {
             let images = [];
             if (Array.isArray(boat.images) && boat.images.length > 0) {
@@ -67,8 +60,6 @@ try {
             } else {
                 images = ["images/boat1.jpeg"];
             }
-
-            images = inOrder(boat.id, boat, images);
 
             const imagesHTML = images.map((img, i) => `
                 <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 300vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
@@ -89,14 +80,10 @@ try {
 
             const descriptionText = boat.description && boat.description.trim() 
                 ? escapeHtml(boat.description) 
-                : escapeHtml(noteFor(boat.id, boat).note);
+                : "";
 
             return `
-                <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}" data-guests="${Number(boat.capacity) || ""}">
-                    <div class="fleet-card-header">
-                        <h3 class="fleet-card-title">${escapeHtml(boat.name || "Red Sea Boat")}</h3>
-                        <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
-                    </div>
+                <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}">
                     <div class="fleet-image">
                         ${imagesHTML}
                         ${images.length > 1 ? `
@@ -110,6 +97,11 @@ try {
                     </div>
 
                     <div class="fleet-card-body">
+                        <div class="fleet-card-header">
+                            <h3 class="fleet-card-title">${escapeHtml(boat.name || "Red Sea Boat")}</h3>
+                            <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
+                        </div>
+
                         ${descriptionText ? `<p class="fleet-card-desc">${descriptionText}</p>` : ""}
 
                         ${specsHTML}
@@ -125,23 +117,6 @@ try {
                 </div>
             `;
         }).join("");
-
-        // Show only the boats that fit the group. Groups come from the boats themselves.
-        const filter = document.getElementById("fleet-filter");
-        const groups = [["All boats", 0, Infinity], ["Up to 6 guests", 1, 6], ["7 to 10", 7, 10], ["More than 10", 11, Infinity]]
-            .filter(([, low, high]) => !low || sizes.some((n) => n >= low && n <= high));
-        if (filter && groups.length > 2) {
-            filter.innerHTML = groups.map(([label], i) => `<label><input type="radio" name="guests" value="${i}"${i ? "" : " checked"}>${label}</label>`).join("");
-            filter.hidden = false;
-            filter.addEventListener("change", (e) => {
-                const [, low, high] = groups[Number(e.target.value)];
-                fleetContainer.querySelectorAll(".fleet-card").forEach((card) => {
-                    const guests = Number(card.dataset.guests) || 0;
-                    card.hidden = !!low && !(guests >= low && guests <= high);
-                    card.classList.remove("ease-in");
-                });
-            });
-        }
 
         // Slideshow logic
         document.querySelectorAll(".fleet-nav").forEach((btn) => {

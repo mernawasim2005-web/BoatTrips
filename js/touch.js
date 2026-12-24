@@ -32,11 +32,14 @@
     var text = function (selector) { var el = document.querySelector(selector); return el ? el.textContent.trim() : ""; };
     var PAGES = {
         "index.html": {
-            hide: ".lead, .routes, .whole .pill",
-            fill: function () { return { note: (text("#price-line").match(/From [\d,]+ EGP/) || [""])[0], sub: "per person", label: "See the trips", href: "trips.html" }; }
+            hide: ".hero-v2, .trips-rail, .charter .pill",
+            fill: function () {
+                var prices = (text("#home-trips").match(/from [\d,]+ EGP/g) || []).map(function (p) { return Number(p.replace(/\D/g, "")); });
+                return { note: prices.length ? "From " + Math.min.apply(null, prices).toLocaleString("en") + " EGP" : "Boat trips", sub: prices.length ? "per boat" : "", label: "See the trips", href: "trips.html" };
+            }
         },
         "fleet.html": {
-            hide: ".plain-top, .ask .pill",
+            hide: ".opener, .charter .pill",
             fill: function () { return { note: "Not sure?", sub: "We can help", label: "Ask on WhatsApp", href: WHATSAPP + "?text=Hello%20Bahara,%20which%20boat%20would%20suit%20us?" }; }
         },
         "boat-details.html": {
@@ -50,7 +53,7 @@
             hide: "#to-booking, .trip-booking-layout",
             fill: function () {
                 var go = document.getElementById("to-booking"), price = text(".trip-data").match(/From [\d,]+ EGP/);
-                return go && { note: price ? price[0] : text(".opener h1"), sub: price ? "per person" : "", label: "Book this trip", press: function () { go.click(); } };
+                return go && { note: price ? price[0] : text(".opener h1"), sub: price ? "per boat" : "", label: "Book this trip", press: function () { go.click(); } };
             }
         }
     };

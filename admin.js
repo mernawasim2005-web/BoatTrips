@@ -1569,7 +1569,7 @@ async function loadTripsList() {
                     <div class="item-text">
                         <h3>${escapeHtml(trip.name || "Unnamed trip")}</h3>
                         <p>${[trip.location, trip.duration].filter(Boolean).map(escapeHtml).join(", ")}</p>
-                        <p>${boats.length} boat${boats.length === 1 ? "" : "s"}${prices.length ? `, from ${money(Math.min(...prices))} per person` : `. <strong>No price set, so it cannot be booked.</strong>`}</p>
+                        <p>${boats.length} boat${boats.length === 1 ? "" : "s"}${prices.length ? `, from ${money(Math.min(...prices))} per boat` : `. <strong>No price set, so it cannot be booked.</strong>`}</p>
                     </div>
                     <div class="acts">
                         <button type="button" class="btn details-trip-btn" data-id="${id}">Details</button>
@@ -1695,7 +1695,7 @@ async function showTripForm(trip = null) {
                     <select id="new-boatoption-select">
                         <option value="">Select Boat</option>
                     </select>
-                    <input type="number" id="new-boatoption-price" placeholder="Price per person (EGP)">
+                    <input type="number" id="new-boatoption-price" placeholder="Price per boat (EGP)">
                     <input type="number" id="new-boatoption-capacity" placeholder="Capacity">
                     <button type="button" id="add-boatoption-btn" class="btn">Add</button>
                 </div>
@@ -1814,7 +1814,7 @@ function renderBoatOptionsList() {
 
     list.innerHTML = currentBoatOptions.map((opt, index) => `
         <div class="schedule-slot">
-            <span>Boat: ${escapeHtml(opt.boatName)} | ${opt.price} EGP / person | Capacity: ${opt.capacity}</span>
+            <span>Boat: ${escapeHtml(opt.boatName)} | ${opt.price} EGP / boat | Capacity: ${opt.capacity}</span>
             <button type="button" class="remove-boatoption-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
