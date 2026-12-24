@@ -4,78 +4,98 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#032d4d">
+    <meta name="theme-color" content="#0a1c2a">
     <meta name="description" content="Explore our Red Sea boat trips and island adventures in Hurghada.">
-    <meta property="og:title" content="Our Trips | AQUAVIDA">
+
+    <meta property="og:title" content="Our Trips">
     <meta property="og:description" content="Explore our Red Sea boat trips and island adventures in Hurghada.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://mernawasim2005-web.github.io/BoatTrips/trips.html">
-    <meta property="og:image" content="https://mernawasim2005-web.github.io/BoatTrips/favicon.svg">
+    <meta property="og:image" content="https://mernawasim2005-web.github.io/BoatTrips/images/white_island.jpeg">
     <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://mernawasim2005-web.github.io/BoatTrips/trips.html">
 
     <title>Our Trips</title>
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
-    <link rel="canonical" href="https://mernawasim2005-web.github.io/BoatTrips/trips.html">
-    <link rel="stylesheet" href="style.css?v=47">
+    <link rel="stylesheet" href="style.css?v=50">
+    <link rel="stylesheet" href="site.css?v=1">
     <!-- The hero poster is the largest paint on this page, so it wins the
          high-priority slot; the trip card image loads normally. -->
     <link rel="preload" as="image" href="images/trips-poster.jpg" fetchpriority="high">
 </head>
 
-<body>
+<body class="trips-page has-opener">
 
-    <nav>
-
-        <div class="logo"><img src="AQUAVIDA_WORD.png?v=2" alt="AQUAVIDA" class="logo-word" width="500" height="87" decoding="async"></div>
-
-        <div class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="trips.html">Trips</a>
-            <a href="about.html">About Us</a>
-            <a href="contact.html">Contact</a>
-            <a href="fleet.html">Our Fleet</a>
+    <header class="bar">
+        <div class="bar-in" role="navigation" aria-label="Main">
+            <div class="bar-side">
+                <a href="trips.html">Trips</a>
+                <a href="fleet.html">Our Fleet</a>
+            </div>
+            <a class="bar-logo" href="index.html" aria-label="Bahara home"><img class="lg-navy" src="images/bahara-navy.svg" alt="Bahara" width="1018" height="113"><img class="lg-white" src="images/bahara-white.svg" alt="" width="1018" height="113"></a>
+            <div class="bar-side bar-right">
+                <a href="about.html">About Us</a>
+                <a href="contact.html">Contact</a>
+                <a href="account.html">My Account</a>
+            </div>
+            <button type="button" class="bar-menu" aria-expanded="false">Menu</button>
         </div>
+    </header>
 
-    </nav>
+
+    <section class="opener">
+        <video class="opener-film" autoplay muted loop playsinline preload="none" poster="images/trips-poster.jpg" aria-hidden="true" tabindex="-1">
+            <source data-src="trips-waves-video.mp4" type="video/mp4">
+        </video>
+        <div class="opener-text">
+            <h1>Our Boat Trips</h1>
+            <p>Choose your perfect adventure in the Red Sea</p>
+        </div>
+    </section>
+
+    <section class="voyages" id="trip-container" aria-live="polite" aria-busy="true"></section>
+
+    <section class="sec after">
+        <h2>Book faster next time</h2>
+        <p><a href="account.html">Sign in or create an account</a> and your trips stay in one place.</p>
+    </section>
+
+<script src="js/defer-media.js?v=50" defer></script>
 
 
-    <section class="trips">
 
-    <video class="trips-video" autoplay muted loop playsinline preload="none" poster="images/trips-poster.jpg" aria-hidden="true" tabindex="-1">
-        <source data-src="trips-waves-video.mp4" type="video/mp4" media="(min-width: 768px)">
-    </video>
 
-    <div class="trips-content">
-        <h1>Our Boat Trips</h1>
 
-        <p class="section-description">
-            Choose your perfect adventure in the Red Sea
-        </p>
+<script type="module" src="trips.js?v=50"></script>
 
-        <p class="trips-account-note">
-            <a href="account.html">Sign in or create an account</a> to book faster.
-        </p>
-
-        <div id="trip-container" class="trip-container" aria-live="polite" aria-busy="true">
-            <div class="trip-card trip-initial-card">
-                <img src="images/white_island.jpeg" alt="Red Sea boat trip" class="trip-image" width="290" height="180" fetchpriority="high" srcset="images/white_island-400.jpeg 400w, images/white_island-800.jpeg 800w, images/white_island.jpeg 980w" sizes="(max-width: 900px) 100vw, 380px">
-                <h2>Red Sea Boat Trips</h2>
-                <a href="trips.html" class="view-btn">Explore Trips</a>
+<footer class="foot">
+        <div class="foot-in">
+            <div class="foot-lead">
+                <img src="images/bahara-white.svg" alt="Bahara" width="1018" height="113" loading="lazy">
+                <p>Boat trips, islands and snorkeling experiences in the Red Sea.</p>
+            </div>
+            <div>
+                <h3>Explore</h3>
+                <a href="trips.html">Our Trips</a>
+                <a href="fleet.html">Our Fleet</a>
+                <a href="about.html">About Us</a>
+                <a href="account.html">My Account</a>
+            </div>
+            <div>
+                <h3>Contact</h3>
+                <a href="contact.html">Contact Us</a>
+                <a href="https://wa.me/201223595411" target="_blank" rel="noopener">Technical support: 0122 359 5411</a>
+                <a href="https://www.instagram.com/aquavidatrips" target="_blank" rel="noopener">Instagram</a>
+                <a href="https://www.facebook.com/share/1DG6cj3Z51/" target="_blank" rel="noopener">Facebook</a>
             </div>
         </div>
-    </div>
+        <p class="foot-end">&copy; Bahara. All rights reserved.</p>
+    </footer>
 
-</section>
-
-<script src="js/defer-media.js?v=2" defer></script>
-
-
-
-
-
-<script type="module" src="trips.js?v=3"></script>
+<script src="js/site.js?v=50" defer></script>
+    <script src="js/smooth.js?v=50" defer></script>
 
 </body>
 

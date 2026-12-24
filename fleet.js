@@ -2,6 +2,7 @@ import { collection, getDocs }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { db } from "./firebase.js";
+import { best, responsiveAttrs } from "./js/img-srcset.js";
 
 const fleetContainer = document.getElementById("fleet-container");
 const standaloneBoatsPage = fleetContainer?.dataset.standalone === "true";
@@ -61,17 +62,16 @@ try {
             }
 
             const imagesHTML = images.map((img, i) => `
-                <img src="${img}" alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
+                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 100vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
                      class="fleet-slide ${i === 0 ? "active" : ""}" 
                      data-boat="${boatIndex}" data-index="${i}"
-                     onerror="this.onerror=null;this.src='images/boat1.jpeg';">
+                     onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg';">
             `).join("");
 
             const specs = [
-                !standaloneBoatsPage && boat.capacity ? `👥 Up to ${boat.capacity} Guests` : "",
-                boat.length ? `📏 ${escapeHtml(boat.length)}` : "",
-                boat.engine ? `⚙️ ${escapeHtml(boat.engine)}` : "",
-                boat.year ? `📅 ${escapeHtml(boat.year)}` : ""
+                                boat.length ? `Length ${escapeHtml(boat.length)}` : "",
+                boat.engine ? `Engine ${escapeHtml(boat.engine)}` : "",
+                boat.year ? `Year ${escapeHtml(boat.year)}` : ""
             ].filter(Boolean);
 
             const specsHTML = specs.length
@@ -80,7 +80,7 @@ try {
 
             const descriptionText = boat.description && boat.description.trim() 
                 ? escapeHtml(boat.description) 
-                : "A comfortable, fully equipped vessel ready for your next unforgettable Red Sea adventure.";
+                : "";
 
             return `
                 <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}">
@@ -102,19 +102,15 @@ try {
                             <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
                         </div>
 
-                        <p class="fleet-card-desc">${descriptionText}</p>
+                        ${descriptionText ? `<p class="fleet-card-desc">${descriptionText}</p>` : ""}
 
                         ${specsHTML}
 
-                        ${standaloneBoatsPage ? "" : `<div class="fleet-card-facilities-preview">
-                            <span title="Sun Deck">☀️ Sun Deck</span>
-                            <span title="Snorkeling Gear">🤿 Snorkeling Gear</span>
-                            <span title="Shaded Lounge">🛋️ Lounge</span>
-                        </div>`}
+                        
 
                         ${standaloneBoatsPage ? "" : `<div class="fleet-card-actions">
                             <a href="boat-details.html?id=${boat.id}" class="book-btn fleet-view-btn">
-                                View Boat Details &rarr;
+                                View boat
                             </a>
                         </div>`}
                     </div>

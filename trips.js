@@ -2,9 +2,11 @@ import { collection, getDocs }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { db } from "./firebase.js";
-import { responsiveAttrs } from "./js/img-srcset.js?v=1";
+import { best, responsiveAttrs } from "./js/img-srcset.js";
 
 const tripContainer = document.getElementById("trip-container");
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[c]);
 
 function normalizeImageSource(value, fallback = "images/white_island.jpeg") {
     if (!value) return fallback;
@@ -73,16 +75,24 @@ try {
             const trip = doc.data();
             const tripImage = getTripMainImage(trip);
 
+            const options = Array.isArray(trip.boatOptions) ? trip.boatOptions : [];
+            const prices = options.map((o) => Number(o.price)).filter((n) => n > 0);
+            const facts = [
+                trip.duration,
+                trip.location,
+                prices.length ? `From ${Math.min(...prices).toLocaleString("en")} EGP per person` : ""
+            ].filter(Boolean);
+
             return `
-                <div class="trip-card">
-                    <img src="${tripImage}" alt="${trip.name}" class="trip-image"
-                        loading="lazy" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 100vw, 380px")}
-                         onerror="this.onerror=null;this.src='images/white_island.jpeg';">
-                    <h2>${trip.name}</h2>
-                    <a href="trips-details.html?id=${doc.id}" class="view-btn">
-                        View Details
-                    </a>
-                </div>
+                <a class="voyage" href="trips-details.html?id=${encodeURIComponent(doc.id)}">
+                    <span class="ph"><img src="${esc(best(tripImage))}" alt="" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 100vw, 66vw")}
+                         onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
+                    <span class="voyage-text">
+                        <h2>${esc(trip.name)}</h2>
+                        ${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join("")}
+                        <span class="pill">View trip</span>
+                    </span>
+                </a>
             `;
         }).join("");
     }

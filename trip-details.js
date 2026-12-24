@@ -3,10 +3,10 @@ import { doc, getDoc, getDocs, addDoc, setDoc, collection, query, where }
 import { onAuthStateChanged }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 import { db, auth } from "./firebase.js";
-import { responsiveAttrs } from "./js/img-srcset.js?v=1";
+import { best, responsiveAttrs } from "./js/img-srcset.js";
 
-const params = new URLSearchParams(window.location.search);
-const tripId = params.get("id");
+
+const tripId = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
 
 const tripInfo = document.querySelector(".trip-info");
 
@@ -178,7 +178,7 @@ if (!tripId) {
                            data-price="${addon.price}"
                            data-type="${addon.type}"
                            id="addon-${index}">
-                    ${addon.image ? `<img src="${addon.image}" alt="${addon.name}" class="addon-image" loading="lazy" decoding="async"${responsiveAttrs(addon.image, "64px")}>` : ""}
+                    ${addon.image ? `<img src="${best(addon.image)}" alt="${addon.name}" class="addon-image" loading="lazy" decoding="async"${responsiveAttrs(addon.image, "64px")}>` : ""}
                     <span class="addon-details">
                         <span class="addon-name">${addon.name}</span>
                         <span class="addon-price">+${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"}</span>
@@ -197,7 +197,7 @@ if (!tripId) {
                             return `
                                 <div class="trip-gallery-row ${isEven ? "image-right" : "image-left"}">
                                     <div class="trip-gallery-image-wrap">
-                                        <img src="${src}" alt="${trip.name} gallery photo" loading="lazy" decoding="async"${responsiveAttrs(src, "(max-width: 900px) 100vw, 60vw")} onerror="this.onerror=null;this.src='images/white_island.jpeg';">
+                                        <img src="${best(src)}" alt="${trip.name} gallery photo" loading="lazy" decoding="async"${responsiveAttrs(src, "(max-width: 900px) 100vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
                                     </div>
                                                     <div class="trip-gallery-content">
                                     ${item.caption ? `<p>${item.caption}</p>` : ""}
@@ -216,13 +216,13 @@ if (!tripId) {
                 // until the user actually switches to that slide. Only the
                 // first one is worth loading eagerly.
                 const slidesHTML = normalizedImages.map((img, i) => `
-                    <img src="${img}" alt="${opt.boatName}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 520px) 230px, 600px")} onerror="this.onerror=null;this.src='images/white_island.jpeg';">
+                    <img src="${best(img)}" alt="${opt.boatName}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 900px) 100vw, 55vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
                 `).join("");
                 const thumbnailsHTML = normalizedImages.length > 1 ? `
                     <div class="boat-thumbnails">
                         ${normalizedImages.map((img, i) => `
                             <button type="button" class="boat-thumbnail ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" aria-label="View image ${i + 1} of ${opt.boatName}">
-                                <img src="${img}" alt="" loading="lazy" decoding="async"${responsiveAttrs(img, "64px")} onerror="this.onerror=null;this.src='images/white_island.jpeg';">
+                                <img src="${best(img)}" alt="" loading="lazy" decoding="async"${responsiveAttrs(img, "64px")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
                             </button>
                         `).join("")}
                     </div>
@@ -245,8 +245,15 @@ if (!tripId) {
                 `;
             }).join("");
 
+            // The sunset cover photo is small, so the full-width opener uses the large sunset instead.
+            const picked = trip.background || galleryImages[0]?.image || boatOptions[0]?.images?.[0] || "white_island.jpeg";
+            const cover = /sunset_trip/.test(picked) ? "sunset_2.jpeg" : normalizeImageSource(picked);
+
             tripInfo.innerHTML = `
-                <h1>${trip.name}</h1>
+                <section class="opener">
+                    <img src="${best(cover)}"${responsiveAttrs(cover, "100vw")} alt="" fetchpriority="high" decoding="async">
+                    <div class="opener-text"><h1>${trip.name}</h1></div>
+                </section>
 
                 <div class="trip-data">
                     <p><strong>Location:</strong> ${trip.location}</p>
@@ -258,7 +265,7 @@ if (!tripId) {
                 <div class="trip-booking-layout">
                     ${boatOptions.length > 0 ? `
                         <div class="boat-options-section">
-                            <h3 class="choose-boat-title">CHOOSE YOUR BOAT</h3>
+                            <h3 class="choose-boat-title">Choose your boat</h3>
                             <div class="boat-carousel">
                                 <button type="button" class="boat-carousel-nav boat-carousel-prev" aria-label="Previous boat">Prev boat</button>
                                 <div class="boat-options-grid">
@@ -765,5 +772,4 @@ function escapeHintText(value) {
 onAuthStateChanged(auth, () => {
     updateBookingAccountHint();
 });
-
 

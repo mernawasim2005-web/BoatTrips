@@ -1,11 +1,12 @@
 import { doc, getDoc, collection, getDocs } 
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "./firebase.js";
+import { best, responsiveAttrs } from "./js/img-srcset.js";
 
 const root = document.getElementById("boat-detail-root");
 
-const params = new URLSearchParams(window.location.search);
-const boatId = params.get("id");
+
+const boatId = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (c) => ({
@@ -79,13 +80,13 @@ function renderNotFound(message) {
             <span class="boat-error-icon" aria-hidden="true">⛵</span>
             <h2>Boat Not Found</h2>
             <p>${escapeHtml(message)}</p>
-            <a href="/" class="book-btn">Back to Our Fleet</a>
+            <a href="fleet.html" class="book-btn">Back to Our Fleet</a>
         </div>
     `;
 }
 
 function renderBoat(id, boat, trips) {
-    document.title = `${boat.name || "Boat"} | AQUAVIDA Red Sea Fleet`;
+    document.title = `${boat.name || "Boat"} | Bahara Red Sea Fleet`;
 
     // Process images
     let images = [];
@@ -96,6 +97,8 @@ function renderBoat(id, boat, trips) {
     } else {
         images = ["images/boat1.jpeg"];
     }
+
+    const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 100vw, 64vw") }));
 
     // Process facilities
     let facilities = DEFAULT_FACILITIES;
@@ -132,9 +135,8 @@ function renderBoat(id, boat, trips) {
     });
 
     // If no explicit link in boatOptions, recommend the top active trips
-    if (relevantTrips.length === 0 && trips.length > 0) {
-        relevantTrips = trips.slice(0, 3);
-    }
+    const runsTrips = relevantTrips.length > 0;
+    if (!runsTrips) relevantTrips = trips.slice(0, 3);
 
     const capacityText = boat.capacity ? `${boat.capacity} Guests` : "Private Charter";
     const statusLabel = {
@@ -146,13 +148,13 @@ function renderBoat(id, boat, trips) {
     const statusClass = boat.status === "maintenance" ? "badge-maintenance" : 
                         (boat.status === "out_of_service" ? "badge-inactive" : "badge-active");
 
-    const whatsappMessage = encodeURIComponent(`Hello AQUAVIDA! I would like to inquire about booking the boat "${boat.name || 'Private Boat'}" for a trip in the Red Sea.`);
+    const whatsappMessage = encodeURIComponent(`Hello Bahara! I would like to inquire about booking the boat "${boat.name || 'Private Boat'}" for a trip in the Red Sea.`);
 
     root.innerHTML = `
         <div class="boat-detail-container">
             <!-- Breadcrumb Navigation -->
             <nav class="boat-breadcrumb" aria-label="Breadcrumb">
-                <a href="/">Our Fleet</a>
+                <a href="fleet.html">Our Fleet</a>
                 <span class="breadcrumb-separator">/</span>
                 <span class="breadcrumb-current">${escapeHtml(boat.name || "Boat Details")}</span>
             </nav>
@@ -162,7 +164,7 @@ function renderBoat(id, boat, trips) {
                 <!-- Gallery Left -->
                 <div class="boat-gallery-block">
                     <div class="boat-main-image-wrap">
-                        <img id="boat-main-image" src="${images[0]}" alt="${escapeHtml(boat.name)}" class="boat-main-image" fetchpriority="high">
+                        <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name)}" class="boat-main-image" fetchpriority="high">
                         <span class="boat-status-tag ${statusClass}">${escapeHtml(statusLabel)}</span>
                         ${images.length > 1 ? `
                             <button id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
@@ -174,7 +176,7 @@ function renderBoat(id, boat, trips) {
                         <div class="boat-thumbs-row" id="boat-thumbs-row" role="tablist" aria-label="Boat photos">
                             ${images.map((img, idx) => `
                                 <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1}">
-                                    <img src="${img}" alt="${escapeHtml(boat.name)} thumbnail ${idx + 1}" loading="lazy">
+                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="${escapeHtml(boat.name)} thumbnail ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
                                 </button>
                             `).join("")}
                         </div>
@@ -183,13 +185,13 @@ function renderBoat(id, boat, trips) {
 
                 <!-- Summary Right -->
                 <div class="boat-summary-card">
-                    <span class="boat-summary-eyebrow">AQUAVIDA LUXURY FLEET</span>
+                    <span class="boat-summary-eyebrow">Bahara luxury fleet</span>
                     <h1 class="boat-title">${escapeHtml(boat.name || "Luxury Red Sea Boat")}</h1>
 
                     <div class="boat-badge-row">
-                        <span class="boat-pill-badge capacity-pill">👥 Up to ${capacityText}</span>
-                        ${boat.length ? `<span class="boat-pill-badge">📏 ${escapeHtml(boat.length)}</span>` : ""}
-                        ${boat.year ? `<span class="boat-pill-badge">📅 Built ${escapeHtml(boat.year)}</span>` : ""}
+                        <span class="boat-pill-badge capacity-pill">Up to ${capacityText}</span>
+                        ${boat.length ? `<span class="boat-pill-badge">${escapeHtml(boat.length)}</span>` : ""}
+                        ${boat.year ? `<span class="boat-pill-badge">Built ${escapeHtml(boat.year)}</span>` : ""}
                     </div>
 
                     <p class="boat-short-desc">
@@ -202,14 +204,14 @@ function renderBoat(id, boat, trips) {
                             <span class="highlight-label">Passenger Capacity</span>
                             <span class="highlight-val">${escapeHtml(capacityText)}</span>
                         </div>
-                        <div class="highlight-item">
+                        ${boat.length ? `<div class="highlight-item">
                             <span class="highlight-label">Boat Length</span>
-                            <span class="highlight-val">${escapeHtml(boat.length || "12 - 16 Meters")}</span>
-                        </div>
-                        <div class="highlight-item">
+                            <span class="highlight-val">${escapeHtml(boat.length)}</span>
+                        </div>` : ""}
+                        ${boat.engine ? `<div class="highlight-item">
                             <span class="highlight-label">Engine / Power</span>
-                            <span class="highlight-val">${escapeHtml(boat.engine || "High-Powered Marine Engine")}</span>
-                        </div>
+                            <span class="highlight-val">${escapeHtml(boat.engine)}</span>
+                        </div>` : ""}
                         <div class="highlight-item">
                             <span class="highlight-label">Port of Departure</span>
                             <span class="highlight-val">Hurghada &amp; Red Sea, Egypt</span>
@@ -219,7 +221,7 @@ function renderBoat(id, boat, trips) {
                     <!-- Action Buttons -->
                     <div class="boat-action-buttons">
                         <a href="https://wa.me/201223595411?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn boat-inquire-btn">
-                            💬 Inquire &amp; Book via WhatsApp
+                            Inquire &amp; Book via WhatsApp
                         </a>
                     </div>
                 </div>
@@ -283,6 +285,8 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>
 
+            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
+
             <!-- Facilities & Amenities Section -->
             <section class="boat-facilities-section">
                 <div class="section-header-compact">
@@ -307,19 +311,34 @@ function renderBoat(id, boat, trips) {
             <section class="boat-experience-section">
                 <div class="experience-card">
                     <div class="experience-content">
-                        <h2>The AQUAVIDA Charter Experience</h2>
+                        <h2>The Bahara Charter Experience</h2>
                         <p>
                             Whether you are planning a private family trip to <strong>Orange Bay</strong>, a snorkeling excursion around <strong>Giftun Island</strong>, or a private sunset dolphin watch, our vessel provides the perfect combination of speed, stability, and open-air relaxation.
                         </p>
                         <ul class="experience-points">
-                            <li>✓ Professional certified captain and friendly crew at your service throughout the day</li>
-                            <li>✓ Sanitized snorkeling masks, snorkels, fins, and life jackets for adults and children</li>
-                            <li>✓ Shaded dining salon and expansive sun deck for breathtaking sea views</li>
-                            <li>✓ Flexible itineraries tailored to your family or group preferences</li>
+                            <li>Professional certified captain and friendly crew at your service throughout the day</li>
+                            <li>Sanitized snorkeling masks, snorkels, fins, and life jackets for adults and children</li>
+                            <li>Shaded dining salon and expansive sun deck for breathtaking sea views</li>
+                            <li>Flexible itineraries tailored to your family or group preferences</li>
                         </ul>
                     </div>
                 </div>
             </section>
+
+            ${relevantTrips.length ? `<section class="boat-trips">
+                <h2>${runsTrips ? `Trips on ${escapeHtml(boat.name || "this boat")}` : "Our trips"}</h2>
+                ${relevantTrips.length > 1 ? '<ul class="rail">' : ""}${relevantTrips.map((t) => {
+                    const mine = (t.boatOptions || []).find((o) => String(o.boatId || o.id || "") === id);
+                    const pic = t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
+                    const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per person` : ""].filter(Boolean).join(", ");
+                    if (relevantTrips.length === 1) return `<a class="voyage" href="trips-details.html?id=${encodeURIComponent(t.id)}">
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 100vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
+                        <span class="voyage-text"><h3>${escapeHtml(t.name)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
+                    return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 78vw, 480px")} alt="" loading="lazy" decoding="async"></span>
+                        <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
+                }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
+            </section>` : ""}
 
             <!-- Final Inquiry Banner -->
             <section class="boat-charter-banner">
@@ -347,7 +366,15 @@ function renderBoat(id, boat, trips) {
         activeIndex = newIdx;
 
         if (mainImg) {
-            mainImg.src = images[activeIndex];
+            mainImg.style.opacity = 0;
+            const show = () => {
+                const set = photos[activeIndex].set.match(/srcset="([^"]+)"/);
+                if (set) mainImg.srcset = set[1]; else mainImg.removeAttribute("srcset");
+                mainImg.src = photos[activeIndex].src;
+                (mainImg.decode ? mainImg.decode() : Promise.resolve()).catch(() => {}).then(() => { mainImg.style.opacity = 1; });
+            };
+            clearTimeout(updateActiveSlide.timer);
+            updateActiveSlide.timer = setTimeout(show, 260);
         }
 
         thumbButtons.forEach((btn, idx) => {
@@ -371,3 +398,4 @@ function renderBoat(id, boat, trips) {
 }
 
 loadBoatDetails();
+
