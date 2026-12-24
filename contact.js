@@ -1,4 +1,4 @@
-const WHATSAPP_NUMBER = "201271311016";
+const WHATSAPP_NUMBER = "201272735606";
 
 const contactForm = document.getElementById("contact-form");
 const contactName = document.getElementById("contact-name");

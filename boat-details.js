@@ -220,7 +220,7 @@ function renderBoat(id, boat, trips) {
 
                     <!-- Action Buttons -->
                     <div class="boat-action-buttons">
-                        <a href="https://wa.me/201223595411?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn boat-inquire-btn">
+                        <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn boat-inquire-btn">
                             Inquire &amp; Book via WhatsApp
                         </a>
                     </div>
@@ -344,8 +344,8 @@ function renderBoat(id, boat, trips) {
             <section class="boat-charter-banner">
                 <div class="banner-inner">
                     <h2>Ready for a Private Red Sea Cruise?</h2>
-                    <p>Contact our technical support and reservation team directly for private bookings and custom charters.</p>
-                    <a href="https://wa.me/201223595411?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
+                    <p>Contact our reservation team directly for private bookings and custom charters.</p>
+                    <a href="https://wa.me/201272735606?text=${whatsappMessage}" target="_blank" rel="noopener" class="book-btn banner-btn">
                         Chat on WhatsApp (0122 359 5411)
                     </a>
                 </div>
