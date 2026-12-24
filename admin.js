@@ -1,9 +1,9 @@
 import { onAuthStateChanged, signOut }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
-import { responsiveAttrs } from "./js/img-srcset.js?v=1";
+import { best, responsiveAttrs } from "./js/img-srcset.js?v=2";
 
-import { collection, getDocs, getDoc, deleteDoc, doc, addDoc, setDoc, updateDoc, deleteField }
+import { collection, getDocs, getDoc, deleteDoc, doc, addDoc, setDoc, updateDoc, deleteField, onSnapshot }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
@@ -23,17 +23,12 @@ let editingOperatorId = null;
 let allCustomers = [];
 let currentSection = "overview";
 let editingExpenseId = null;
-let editingBookingId = null;
-let scheduleOccupancy = {};
-let currentTripCapacity = null;
 let currentAddons = [];
 let currentBoatImages = [];
 let currentBoatOptions = [];
 let currentTripGallery = [];
 let adminCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let adminCalendarBoatId = "";
-let adminCalendarBookings = [];
-let adminCalendarSlots = [];
 
 const defaultOperatorDetails = `August list
 - Island + diving
@@ -65,6 +60,7 @@ function getOperatorStatus(value) {
     return ["active", "on_leave", "inactive"].includes(status) ? status : "active";
 }
 
+// Stored in every booking made on the website. Keep the value: older bookings use it.
 const BOOKING_SOURCE_AQUAVIDA = "AQUAVIDA";
 const BOOKING_SOURCE_OPERATOR = "OPERATOR";
 const BOOKING_SOURCE_OPERATOR_PREFIX = "operator:";
@@ -83,7 +79,7 @@ function getBookingSource(booking) {
 function getBookingSourceLabel(booking) {
     return getBookingSource(booking) === BOOKING_SOURCE_OPERATOR
         ? (booking.sourceOperatorName || "Other operator")
-        : "AQUAVIDA";
+        : "Bahara website";
 }
 
 function getBookingSourceSelectValue(booking) {
@@ -127,8 +123,6 @@ async function getActiveBookings() {
     return bookings.filter((booking) => !isCancelledBooking(booking));
 }
 
-
-
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = "owner-login.html";
@@ -145,8 +139,10 @@ onAuthStateChanged(auth, async (user) => {
         return;
     }
 
+    if (liveDataStarted) return;
     setupNav();
-    showSection("overview");
+    startLiveData();
+    showSection(sectionFromAddress());
 });
 
 async function hasAdminAccess(user) {
@@ -188,17 +184,32 @@ logoutBtn.addEventListener("click", async (e) => {
 });
 
 function setupNav() {
+    const menu = document.getElementById("admin-menu");
+    const sidebar = document.querySelector(".admin-sidebar");
+    const setMenu = (open) => {
+        sidebar.classList.toggle("is-open", open);
+        menu.setAttribute("aria-expanded", String(open));
+        menu.textContent = open ? "Close" : "Menu";
+    };
+    menu.addEventListener("click", () => setMenu(!sidebar.classList.contains("is-open")));
     document.querySelectorAll(".admin-nav-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            document.querySelectorAll(".admin-nav-btn").forEach((b) => b.classList.remove("active"));
-            btn.classList.add("active");
-            showSection(btn.dataset.section);
+            setMenu(false);
+            activeBookingView = "";
+            activeBookingFlag = "";
+            openBookings.clear();
+            goToSection(btn.dataset.section);
         });
     });
+    window.addEventListener("hashchange", () => showSection(sectionFromAddress()));
 }
 
 function showSection(section) {
     currentSection = section;
+    document.querySelectorAll(".admin-nav-btn").forEach((btn) => {
+        if (btn.dataset.section === section) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
+    });
 
     if (section === "overview") renderOverview();
     if (section === "bookings") renderBookingsSection();
@@ -208,37 +219,46 @@ function showSection(section) {
     if (section === "customers") renderCustomersSection();
     if (section === "revenue") renderRevenueSection();
     if (section === "expenses") renderExpensesSection();
+    window.scrollTo(0, 0);
+}
+
+// The section is kept in the address, so refresh and the back button work.
+function sectionFromAddress() {
+    const section = location.hash.slice(1);
+    return document.querySelector(`.admin-nav-btn[data-section="${CSS.escape(section)}"]`) ? section : "overview";
+}
+
+function goToSection(section) {
+    if (sectionFromAddress() === section && location.hash) showSection(section);
+    else location.hash = section;
 }
 
 
 function renderExpensesSection() {
     adminContent.innerHTML = `
-        <h2>Monthly Expenses & Net Profit</h2>
-
-        <div class="month-selector">
-            <label>Month: <input type="month" id="expense-month-filter"></label>
-        </div>
-
-        <div id="net-profit-summary" class="revenue-breakdown-section"></div>
-
-        <button id="add-expense-btn" class="book-btn">+ Add Expense</button>
-
+        <header class="page-head">
+            <h1>Expenses</h1>
+            <div class="acts">
+                <label class="month-pick">Month <input type="month" id="expense-month-filter"></label>
+                <button type="button" id="add-expense-btn" class="btn btn-main">Add expense</button>
+            </div>
+        </header>
         <div id="expense-form-container"></div>
-
-        <div id="admin-expenses-list">Loading expenses...</div>
-
-        <div id="expenses-summary" class="revenue-breakdown-section"></div>
+        <div class="two">
+            <section class="panel" id="net-profit-summary"></section>
+            <section class="panel" id="expenses-summary"></section>
+        </div>
+        <section class="panel">
+            <div class="panel-head"><h2>Expenses this month</h2></div>
+            <div id="admin-expenses-list"><p class="quiet">Loading expenses...</p></div>
+        </section>
     `;
 
-    const now = new Date();
-    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    document.getElementById("expense-month-filter").value = currentMonth;
-
+    document.getElementById("expense-month-filter").value = dayFromToday(0).slice(0, 7);
     document.getElementById("expense-month-filter").addEventListener("change", () => {
         loadExpensesList();
         loadNetProfit();
     });
-
     document.getElementById("add-expense-btn").addEventListener("click", () => {
         editingExpenseId = null;
         showExpenseForm();
@@ -248,632 +268,889 @@ function renderExpensesSection() {
     loadNetProfit();
 }
 
+/* ---------------- LIVE DATA ---------------- */
 
-async function checkScheduleConflicts(excludeTripId = null) {
-    try {
-        const tripsSnap = await getDocs(collection(db, "trips"));
-        let allSlots = [];
+// Bookings, trips, boats, operators and customers stay in sync with the database,
+// so a new booking appears here without refreshing the page.
+const store = { bookings: null, trips: [], boats: [], operators: [], customers: [] };
+let bookingsFailed = false;
+let liveDataStarted = false;
+let refreshQueued = false;
 
-        tripsSnap.forEach((docSnap) => {
-            const trip = docSnap.data();
-            const schedule = trip.schedule || [];
-            schedule.forEach((slot) => {
-                allSlots.push({
-                    tripId: docSnap.id,
-                    tripName: trip.name,
-                    date: slot.date,
-                    boatName: slot.boatName,
-                    captainName: slot.captainName
-                });
-            });
-        });
+function startLiveData() {
+    if (liveDataStarted) return;
+    liveDataStarted = true;
 
-        // Include the currently-edited (unsaved) schedule if applicable
-        if (excludeTripId !== null) {
-            allSlots = allSlots.filter((s) => s.tripId !== excludeTripId);
-        }
-        currentSchedule.forEach((slot) => {
-            allSlots.push({
-                tripId: excludeTripId || "new",
-                tripName: "(this trip)",
-                date: slot.date,
-                boatName: slot.boatName,
-                captainName: slot.captainName
-            });
-        });
+    onSnapshot(collection(db, "bookings"), (snapshot) => {
+        const known = store.bookings ? new Set(store.bookings.map((booking) => booking.id)) : null;
+        store.bookings = snapshot.docs.map((docSnap) => ({ ...docSnap.data(), id: docSnap.id }));
+        bookingsFailed = false;
 
-        const conflicts = [];
+        const fresh = known ? store.bookings.filter((booking) => !known.has(booking.id)) : [];
+        if (fresh.length === 1) notify(`New booking from ${fresh[0].customerName || "a customer"}`, "ok");
+        if (fresh.length > 1) notify(`${fresh.length} new bookings`, "ok");
+        queueRefresh();
+        // These two lists also show booking details, so redraw them once bookings have arrived.
+        if (!known && currentSection === "boats") loadBoatsList();
+        if (!known && currentSection === "customers") loadCustomersList();
+    }, (error) => {
+        console.error("Error loading bookings:", error);
+        bookingsFailed = true;
+        queueRefresh();
+    });
 
-        for (let i = 0; i < allSlots.length; i++) {
-            for (let j = i + 1; j < allSlots.length; j++) {
-                const a = allSlots[i];
-                const b = allSlots[j];
-
-                if (a.date !== b.date) continue;
-
-                if (a.boatName && a.boatName !== "Not assigned" && a.boatName === b.boatName) {
-                    conflicts.push(`Boat "${a.boatName}" is scheduled more than once on ${a.date}`);
-                }
-                if (a.captainName && a.captainName !== "Not assigned" && a.captainName === b.captainName) {
-                    conflicts.push(`Captain "${a.captainName}" is scheduled more than once on ${a.date}`);
-                }
-            }
-        }
-
-        return conflicts;
-    } catch (error) {
-        console.error("Error checking conflicts:", error);
-        return [];
-    }
+    ["trips", "boats", "operators", "customers"].forEach((name) => {
+        onSnapshot(collection(db, name), (snapshot) => {
+            store[name] = snapshot.docs.map((docSnap) => ({ ...docSnap.data(), id: docSnap.id }));
+            queueRefresh();
+        }, (error) => console.error(`Error loading ${name}:`, error));
+    });
 }
 
+function queueRefresh() {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    setTimeout(() => {
+        refreshQueued = false;
+        paintNavCount();
+        if (currentSection === "overview") paintOverview();
+        // Never redraw the list while a booking is being edited: it would lose the changes.
+        if (currentSection === "bookings" && !document.querySelector(".bk-form[data-dirty]")) paintBookings();
+    }, 30);
+}
 
+function paintNavCount() {
+    const badge = document.getElementById("nav-waiting");
+    if (!badge) return;
+    const waiting = (store.bookings || []).filter((booking) => bookingView(booking) === "waiting").length;
+    badge.textContent = waiting;
+    badge.hidden = waiting === 0;
+    document.title = waiting ? `(${waiting}) Bahara Dashboard` : "Bahara Dashboard";
+}
 
+function notify(message, tone = "error") {
+    const area = document.getElementById("toasts");
+    const toast = document.createElement("p");
+    toast.className = `toast toast-${tone}`;
+    toast.textContent = message;
+    area.append(toast);
+    setTimeout(() => toast.remove(), 6000);
+}
 
+/* ---------------- BOOKING HELPERS ---------------- */
 
+const STATUS_LABELS = { pending: "Waiting", confirmed: "Confirmed", cancelled: "Cancelled" };
 
+function dayKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
 
+function dayFromToday(days) {
+    const date = new Date();
+    return dayKey(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days));
+}
 
-/* ---------------- OVERVIEW ---------------- */
+// The day the trip takes place, as YYYY-MM-DD. Empty when no date was saved.
+function bookingDay(booking) {
+    const match = String(booking.tripDate || booking.scheduleText || "").match(/^\d{4}-\d{2}-\d{2}/);
+    return match ? match[0] : "";
+}
 
-async function renderOverview() {
+function formatDay(key, options = { weekday: "long", day: "numeric", month: "long" }) {
+    if (!key) return "No date";
+    return new Date(`${key}T00:00:00`).toLocaleDateString("en-GB", options);
+}
+
+function dayTitle(key) {
+    if (key === dayFromToday(0)) return `Today, ${formatDay(key, { day: "numeric", month: "long" })}`;
+    if (key === dayFromToday(1)) return `Tomorrow, ${formatDay(key, { day: "numeric", month: "long" })}`;
+    return formatDay(key);
+}
+
+function money(value) {
+    return `${Math.round(Number(value) || 0).toLocaleString("en-US")} EGP`;
+}
+
+function guests(value) {
+    const count = Number(value) || 0;
+    return `${count} guest${count === 1 ? "" : "s"}`;
+}
+
+function bookingTime(booking) {
+    const start = String(booking.startTime || "");
+    if (!start || /confirmed/i.test(start)) return "";
+    const end = String(booking.endTime || "");
+    return end && !/confirmed/i.test(end) ? `${start} - ${end}` : start;
+}
+
+function assigned(name) {
+    const text = String(name || "").trim();
+    return text && text.toLowerCase() !== "not assigned" ? text : "";
+}
+
+function statusOf(booking) {
+    return isCancelledBooking(booking) ? "cancelled" : getBookingStatus(booking);
+}
+
+function statusTag(booking) {
+    const status = statusOf(booking);
+    return `<span class="tag tag-${status}">${STATUS_LABELS[status]}</span>`;
+}
+
+function bookingView(booking) {
+    const status = statusOf(booking);
+    if (status === "cancelled") return "cancelled";
+    if (status === "pending") return "waiting";
+    const day = bookingDay(booking);
+    return day && day < dayFromToday(0) ? "past" : "upcoming";
+}
+
+function phoneDigits(phone) {
+    let digits = String(phone || "").replace(/\D/g, "").replace(/^00/, "");
+    if (/^01\d{9}$/.test(digits)) digits = `2${digits}`; // Egyptian mobile written locally
+    return digits.length >= 10 ? digits : "";
+}
+
+function bookingContact(booking) {
+    const profile = booking.customerUid ? store.customers.find((customer) => customer.id === booking.customerUid) : null;
+    return {
+        phone: booking.customerPhone || profile?.phone || "",
+        email: booking.customerEmail || profile?.email || ""
+    };
+}
+
+// A ready-written message to the customer, on WhatsApp when we have a number.
+function messageLink(booking, className = "btn") {
+    const { phone, email } = bookingContact(booking);
+    const digits = phoneDigits(phone);
+    if (!digits && !email) return "";
+
+    const confirmed = statusOf(booking) === "confirmed";
+    const text = [
+        `Hello ${booking.customerName || ""},`.replace(" ,", ","),
+        confirmed ? "Your Bahara booking is confirmed:" : "Thank you for your booking request with Bahara:",
+        "",
+        `Trip: ${booking.tripName || "-"}`,
+        `Boat: ${assigned(booking.boatName) || "To be confirmed"}`,
+        `Date: ${formatDay(bookingDay(booking), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}`,
+        `Time: ${bookingTime(booking) || "To be confirmed"}`,
+        `Guests: ${Number(booking.peopleCount) || 0}`,
+        `Total: ${money(booking.totalPrice)}`
+    ].join("\n");
+    const href = digits
+        ? `https://wa.me/${digits}?text=${encodeURIComponent(text)}`
+        : `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent("Your Bahara booking")}&body=${encodeURIComponent(text)}`;
+    return `<a class="${className}" href="${href}" target="_blank" rel="noopener">${digits ? "WhatsApp" : "Email"}</a>`;
+}
+
+// Upcoming days on which one boat has more than one booking at the same or an unknown time.
+function findClashes() {
+    const groups = {};
+    (store.bookings || []).forEach((booking) => {
+        const day = bookingDay(booking);
+        const boat = assigned(booking.boatName);
+        if (statusOf(booking) === "cancelled" || !boat || !day || day < dayFromToday(0)) return;
+        (groups[`${day}|${boat.toLowerCase()}`] ||= []).push(booking);
+    });
+    return Object.values(groups).filter((group) => {
+        if (group.length < 2) return false;
+        const times = group.map(bookingTime);
+        return times.some((time) => !time) || new Set(times).size < times.length;
+    });
+}
+
+const BOOKING_FLAGS = {
+    late: "Trip date has passed, never confirmed",
+    clash: "Same boat booked twice on one day",
+    captain: "Next 7 days, no captain",
+    repair: "Boat is not in service",
+    cost: "Finished trips with no cost entered"
+};
+
+function bookingsWithFlag(flag) {
+    const bookings = store.bookings || [];
+    const today = dayFromToday(0);
+    if (flag === "late") return bookings.filter((b) => statusOf(b) === "pending" && bookingDay(b) && bookingDay(b) < today);
+    if (flag === "clash") return findClashes().flat();
+    if (flag === "captain") return bookings.filter((b) => statusOf(b) === "confirmed" && bookingDay(b) >= today && bookingDay(b) <= dayFromToday(7) && !assigned(b.captainName));
+    if (flag === "repair") {
+        const out = new Set(store.boats.filter((boat) => boat.status && boat.status !== "active").map((boat) => String(boat.name || "").trim().toLowerCase()));
+        return bookings.filter((b) => statusOf(b) !== "cancelled" && bookingDay(b) >= today && out.has(String(b.boatName || "").trim().toLowerCase()));
+    }
+    if (flag === "cost") return bookings.filter((b) => bookingView(b) === "past" && !(Number(b.cost) > 0));
+    return [];
+}
+
+/* ---------------- TODAY ---------------- */
+
+function renderOverview() {
     adminContent.innerHTML = `
-        <div class="dashboard-titlebar">
+        <header class="page-head">
             <div>
-                <span>OWNER ANALYTICS</span>
+                <h1>Today</h1>
+                <p>${formatDay(dayFromToday(0), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             </div>
-            <small>Live booking data</small>
-        </div>
-        <div id="overview-grid" class="overview-grid">Loading...</div>
-        <div class="dashboard-summary-layout">
-            <section class="dashboard-chart booking-mix-card">
-                <div class="dashboard-chart-heading">
-                    <h3>Booking mix</h3>
-                    <span>Active bookings</span>
-                </div>
-                <div class="booking-mix-content">
-                    <div id="booking-mix-donut" class="booking-mix-donut" aria-label="Booking status distribution"></div>
-                    <div id="booking-mix-legend" class="booking-mix-legend">Loading...</div>
-                </div>
-            </section>
-            <section class="dashboard-chart recent-activity-card">
-                <div class="dashboard-chart-heading">
-                    <h3>Recent activity</h3>
-                    <span>Latest bookings</span>
-                </div>
-                <div id="recent-activity-list" class="recent-activity-list">Loading...</div>
-            </section>
-        </div>
-        <section class="dashboard-chart trend-chart-card">
-            <div class="dashboard-chart-heading">
-                <h3>Bookings over time</h3>
-                <span>Monthly active bookings</span>
+        </header>
+        <div id="overview-body"><p class="quiet">Loading bookings...</p></div>
+    `;
+    paintOverview();
+}
+
+function paintOverview() {
+    const body = document.getElementById("overview-body");
+    if (!body) return;
+    if (bookingsFailed) {
+        body.innerHTML = `<p class="quiet">Bookings could not be loaded. Check your connection and refresh the page.</p>`;
+        return;
+    }
+    if (!store.bookings) return;
+
+    const today = dayFromToday(0);
+    const nextWeek = dayFromToday(6);
+    const active = store.bookings.filter((booking) => statusOf(booking) !== "cancelled");
+    const confirmed = active.filter((booking) => statusOf(booking) === "confirmed");
+    // Nearest trip first; requests whose date has already passed go last.
+    const isLate = (booking) => Number(Boolean(bookingDay(booking)) && bookingDay(booking) < today);
+    const waiting = active
+        .filter((booking) => bookingView(booking) === "waiting")
+        .sort((a, b) => isLate(a) - isLate(b) || byTripDay(a, b));
+    const week = active.filter((booking) => bookingDay(booking) >= today && bookingDay(booking) <= nextWeek);
+
+    // Six months of confirmed revenue, by the day the booking was made (same as the Revenue page).
+    const now = new Date();
+    const months = Array.from({ length: 6 }, (_, index) => {
+        const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
+        return { key: dayKey(date).slice(0, 7), label: date.toLocaleDateString("en-GB", { month: "short" }), value: 0 };
+    });
+    confirmed.forEach((booking) => {
+        const made = getBookingDate(booking.createdAt);
+        const month = made && months.find((item) => item.key === dayKey(made).slice(0, 7));
+        if (month) month.value += Number(booking.totalPrice) || 0;
+    });
+
+    const alerts = Object.keys(BOOKING_FLAGS).map((flag) => ({ flag, count: bookingsWithFlag(flag).length })).filter((item) => item.count);
+    const alertText = {
+        late: (n) => `${n} unconfirmed booking${n === 1 ? "" : "s"} with a trip date that has passed`,
+        clash: (n) => `${n} bookings share a boat and a day. Check the times.`,
+        captain: (n) => `${n} confirmed trip${n === 1 ? "" : "s"} in the next 7 days without a captain`,
+        repair: (n) => `${n} upcoming booking${n === 1 ? "" : "s"} on a boat that is not in service`,
+        cost: (n) => `${n} finished trip${n === 1 ? "" : "s"} with no cost entered, so profit looks too high`
+    };
+
+    body.innerHTML = `
+        <dl class="figures">
+            <div><dt>Waiting for you</dt><dd>${waiting.length}</dd></div>
+            <div><dt>Trips, next 7 days</dt><dd>${week.length}</dd></div>
+            <div><dt>Guests, next 7 days</dt><dd>${week.reduce((sum, booking) => sum + (Number(booking.peopleCount) || 0), 0)}</dd></div>
+            <div><dt>Confirmed revenue this month</dt><dd>${money(months[5].value)}</dd><dd class="figure-note">Last month: ${money(months[4].value)}</dd></div>
+        </dl>
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Waiting for confirmation</h2>
+                ${waiting.length > 5 ? `<button type="button" class="link" data-act="view" data-view="waiting">See all ${waiting.length}</button>` : ""}
             </div>
-            <div id="booking-trend-chart" class="trend-chart">Loading...</div>
+            ${waiting.length ? waiting.slice(0, 5).map(waitingRow).join("") : `<p class="quiet">Nothing is waiting. New bookings appear here on their own.</p>`}
         </section>
-        <div class="overview-charts" aria-label="Dashboard analysis charts">
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Revenue trend</h3>
-                    <span>Last 6 months</span>
-                </div>
-                <div id="revenue-chart" class="bar-chart">Loading...</div>
+
+        ${alerts.length ? `
+            <section class="panel">
+                <div class="panel-head"><h2>Needs a check</h2></div>
+                ${alerts.map(({ flag, count }) => `
+                    <div class="alert-row">
+                        <p>${alertText[flag](count)}</p>
+                        <button type="button" class="btn" data-act="flag" data-flag="${flag}">Show</button>
+                    </div>
+                `).join("")}
             </section>
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Booking status</h3>
-                    <span>Active bookings</span>
-                </div>
-                <div id="status-chart" class="status-chart">Loading...</div>
+        ` : ""}
+
+        <section class="panel">
+            <div class="panel-head">
+                <h2>Next departures</h2>
+                <button type="button" class="link" data-act="view" data-view="calendar">Open calendar</button>
+            </div>
+            ${departures(active)}
+        </section>
+
+        <div class="two">
+            <section class="panel">
+                <div class="panel-head"><h2>Confirmed revenue</h2><span>By booking month, EGP</span></div>
+                ${columnChart(months)}
             </section>
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Booking volume</h3>
-                    <span>Bookings by month</span>
-                </div>
-                <div id="booking-volume-chart" class="bar-chart">Loading...</div>
-            </section>
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Capacity utilization</h3>
-                    <span>Upcoming trips</span>
-                </div>
-                <div id="occupancy-chart" class="status-chart">Loading...</div>
-            </section>
-        </div>
-        <div class="dashboard-leaderboards">
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Top trips</h3>
-                    <span>Guests by trip</span>
-                </div>
-                <div id="trip-chart" class="status-chart">Loading...</div>
-            </section>
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Top boats</h3>
-                    <span>Guests by boat</span>
-                </div>
-                <div id="boat-chart" class="status-chart">Loading...</div>
+            <section class="panel">
+                <div class="panel-head"><h2>Most booked trips</h2><span>Guests, all time</span></div>
+                ${barList(sumGuests(active, (booking) => booking.tripName || "Unnamed trip"))}
             </section>
         </div>
     `;
+}
 
-        const upcoming = await getUpcomingSchedule(5);
-        const upcomingHTML = upcoming.length > 0 ? upcoming.map((slot) => `
-            <div class="revenue-breakdown-row">
-                <span><strong>${slot.tripName}</strong> - ${slot.date}</span>
-                <span>Boat: ${slot.boatName} | Captain: ${slot.captainName}</span>
-                <span>Guests: ${slot.booked}/${slot.capacity} booked</span>
+function byTripDay(a, b) {
+    return (bookingDay(a) || "9999").localeCompare(bookingDay(b) || "9999") || bookingTime(a).localeCompare(bookingTime(b));
+}
+
+function waitingRow(booking) {
+    return `
+        <div class="wait-row">
+            <div><strong>${escapeHtml(booking.customerName || "Customer")}</strong><span>${escapeHtml(booking.tripName || "Unnamed trip")}</span></div>
+            <div><strong>${formatDay(bookingDay(booking), { weekday: "short", day: "numeric", month: "short" })}</strong><span>${escapeHtml(assigned(booking.boatName) || "No boat")}</span></div>
+            <div><strong>${money(booking.totalPrice)}</strong><span>${guests(booking.peopleCount)}</span></div>
+            <div class="acts">
+                <button type="button" class="btn btn-main" data-act="confirm" data-id="${escapeHtml(booking.id)}">Confirm</button>
+                ${messageLink(booking)}
+                <button type="button" class="btn" data-act="open" data-id="${escapeHtml(booking.id)}">Details</button>
             </div>
-        `).join("") : "<p>No upcoming trips scheduled.</p>";
+        </div>
+    `;
+}
 
-        adminContent.insertAdjacentHTML("beforeend", `
-            <div class="revenue-breakdown-section" style="margin-top:20px;">
-                <h4>Upcoming Trips</h4>
-                ${upcomingHTML}
+function departures(active) {
+    const from = dayFromToday(0);
+    const to = dayFromToday(13);
+    const days = {};
+    active.filter((booking) => bookingDay(booking) >= from && bookingDay(booking) <= to)
+        .sort(byTripDay)
+        .forEach((booking) => (days[bookingDay(booking)] ||= []).push(booking));
+    if (!Object.keys(days).length) return `<p class="quiet">No trips in the next two weeks.</p>`;
+
+    return Object.entries(days).map(([day, bookings]) => `
+        <div class="day">
+            <div class="day-head">
+                <h3>${dayTitle(day)}</h3>
+                <button type="button" class="link" data-act="copyday" data-day="${day}">Copy day plan</button>
             </div>
-        `);
+            ${bookings.map((booking) => `
+                <button type="button" class="day-row" data-act="open" data-id="${escapeHtml(booking.id)}">
+                    <span><strong>${escapeHtml(assigned(booking.boatName) || "No boat")}</strong>${escapeHtml(booking.tripName || "Unnamed trip")}</span>
+                    <span><strong>${escapeHtml(booking.customerName || "Customer")}</strong>${guests(booking.peopleCount)}</span>
+                    <span><strong>${escapeHtml(assigned(booking.captainName) || "No captain")}</strong>${escapeHtml(bookingTime(booking) || "Time not set")}</span>
+                    ${statusTag(booking)}
+                </button>
+            `).join("")}
+        </div>
+    `).join("");
+}
 
-
-
-
+// Plain text plan for one day, ready to paste into a WhatsApp group.
+async function copyDayPlan(day) {
+    const bookings = (store.bookings || []).filter((b) => statusOf(b) !== "cancelled" && bookingDay(b) === day).sort(byTripDay);
+    const text = [`Bahara, ${formatDay(day)}`, ...bookings.map((booking) => [
+        "",
+        `${assigned(booking.boatName) || "No boat"}: ${booking.tripName || "Trip"}`,
+        `Time: ${bookingTime(booking) || "not set"}`,
+        `Captain: ${assigned(booking.captainName) || "not set"}`,
+        `Customer: ${booking.customerName || "-"}, ${guests(booking.peopleCount)}`,
+        addonText(booking) ? `Add-ons: ${addonText(booking)}` : "",
+        statusOf(booking) === "pending" ? "Not confirmed yet" : ""
+    ].filter((line, index) => index === 0 || line).join("\n"))].join("\n");
     try {
-        const [tripsSnap, boatsSnap, bookingsSnap] = await Promise.all([
-            getDocs(collection(db, "trips")),
-            getDocs(collection(db, "boats")),
-            getDocs(collection(db, "bookings"))
-        ]);
-
-        let allTimeRevenue = 0;
-        let activeBookingsCount = 0;
-        let todayBookingsCount = 0;
-        const now = new Date();
-        const monthlyRevenue = Array.from({ length: 6 }, (_, index) => {
-            const date = new Date(now.getFullYear(), now.getMonth() - 5 + index, 1);
-            return {
-                key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`,
-                label: date.toLocaleDateString("en-US", { month: "short" }),
-                value: 0
-            };
-        });
-        const monthlyBookings = monthlyRevenue.map((month) => ({ ...month, value: 0 }));
-        const bookingStatuses = { pending: 0, confirmed: 0 };
-        const guestsByTrip = {};
-        const guestsByBoat = {};
-        const recentBookings = [];
-        const startOfToday = new Date();
-        startOfToday.setHours(0, 0, 0, 0);
-
-        bookingsSnap.forEach((docSnap) => {
-            const booking = docSnap.data();
-            if (isCancelledBooking(booking)) return;
-
-            activeBookingsCount++;
-            const revenue = Number(booking.totalPrice) || 0;
-            const guestCount = Number(booking.peopleCount) || 0;
-            if (getBookingDate(booking.createdAt) >= startOfToday) todayBookingsCount++;
-
-            const status = String(booking.status || "pending").trim().toLowerCase();
-            bookingStatuses[status] = (bookingStatuses[status] || 0) + 1;
-            recentBookings.push({
-                customerName: booking.customerName || "Customer",
-                status,
-                createdAt: getBookingDate(booking.createdAt),
-                totalPrice: revenue
-            });
-
-            const bookingDate = getBookingDate(booking.createdAt);
-            if (bookingDate) {
-                const monthKey = `${bookingDate.getFullYear()}-${String(bookingDate.getMonth() + 1).padStart(2, "0")}`;
-                const bookingMonth = monthlyBookings.find((item) => item.key === monthKey);
-                if (bookingMonth) bookingMonth.value++;
-            }
-            if (isConfirmedBooking(booking)) {
-                allTimeRevenue += revenue;
-            }
-            if (bookingDate && isConfirmedBooking(booking)) {
-                const monthKey = `${bookingDate.getFullYear()}-${String(bookingDate.getMonth() + 1).padStart(2, "0")}`;
-                const month = monthlyRevenue.find((item) => item.key === monthKey);
-                if (month) month.value += revenue;
-            }
-
-            if (booking.tripId) {
-                guestsByTrip[booking.tripId] = (guestsByTrip[booking.tripId] || 0) + guestCount;
-            }
-            if (booking.boatName) {
-                guestsByBoat[booking.boatName] = (guestsByBoat[booking.boatName] || 0) + guestCount;
-            }
-            if (booking.boatName) {
-                guestsByBoat[booking.boatName] = (guestsByBoat[booking.boatName] || 0) + guestCount;
-            }
-        });
-
-        let activeBoatsCount = 0;
-        boatsSnap.forEach((docSnap) => {
-            if (docSnap.data().status === "active") activeBoatsCount++;
-        });
-
-        document.getElementById("overview-grid").innerHTML = `
-            <div class="overview-card">
-                <span class="overview-number">${tripsSnap.size}</span>
-                <span class="overview-label">Total Trips</span>
-            </div>
-            <div class="overview-card">
-                <span class="overview-number">${boatsSnap.size}</span>
-                <span class="overview-label">Total Boats (${activeBoatsCount} active)</span>
-            </div>
-            <div class="overview-card">
-                <span class="overview-number">${activeBookingsCount}</span>
-                <span class="overview-label">Total Bookings</span>
-            </div>
-            <div class="overview-card">
-                <span class="overview-number">${todayBookingsCount}</span>
-                <span class="overview-label">Bookings Today</span>
-            </div>
-            <div class="overview-card">
-                <span class="overview-number">${allTimeRevenue.toLocaleString()} EGP</span>
-                <span class="overview-label">All-Time Revenue</span>
-            </div>
-        `;
-
-        const confirmedPercent = activeBookingsCount ? (bookingStatuses.confirmed || 0) / activeBookingsCount * 100 : 0;
-        const pendingPercent = activeBookingsCount ? (bookingStatuses.pending || 0) / activeBookingsCount * 100 : 0;
-        document.getElementById("booking-mix-donut").style.background = `conic-gradient(#35a66f 0 ${confirmedPercent}%, #f1b24a ${confirmedPercent}% ${confirmedPercent + pendingPercent}%, #dce7eb ${confirmedPercent + pendingPercent}% 100%)`;
-        document.getElementById("booking-mix-legend").innerHTML = `
-            <div class="booking-mix-legend-row"><span><i class="legend-dot confirmed-dot"></i>Confirmed</span><strong>${bookingStatuses.confirmed || 0}</strong></div>
-            <div class="booking-mix-legend-row"><span><i class="legend-dot pending-dot"></i>Pending</span><strong>${bookingStatuses.pending || 0}</strong></div>
-        `;
-
-        const recentActivity = recentBookings
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-            .slice(0, 5);
-        document.getElementById("recent-activity-list").innerHTML = recentActivity.length ? recentActivity.map((booking) => `
-            <div class="recent-activity-row">
-                <span class="recent-activity-icon ${booking.status}">${booking.status === "confirmed" ? "Confirmed" : "Pending"}</span>
-                <div><strong>${booking.customerName}</strong><small>${booking.status} booking${booking.createdAt ? ` | ${booking.createdAt.toLocaleDateString()}` : ""}</small></div>
-                <b>${booking.totalPrice.toLocaleString()} EGP</b>
-            </div>
-        `).join("") : "<p>No booking activity yet.</p>";
-
-        const maxTrendBookings = Math.max(...monthlyBookings.map((month) => month.value), 1);
-        const trendPoints = monthlyBookings.map((month, index) => {
-            const x = 22 + index * (256 / Math.max(monthlyBookings.length - 1, 1));
-            const y = 142 - (month.value / maxTrendBookings) * 108;
-            return { x, y, month };
-        });
-        document.getElementById("booking-trend-chart").innerHTML = `
-            <svg viewBox="0 0 300 190" role="img" aria-label="Monthly booking trend">
-                <line x1="22" y1="34" x2="278" y2="34" class="trend-grid-line"></line>
-                <line x1="22" y1="88" x2="278" y2="88" class="trend-grid-line"></line>
-                <line x1="22" y1="142" x2="278" y2="142" class="trend-grid-line"></line>
-                <polyline points="${trendPoints.map((point) => `${point.x},${point.y}`).join(" ")}" class="trend-line"></polyline>
-                ${trendPoints.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4" class="trend-point"></circle><text x="${point.x}" y="166" class="trend-label">${point.month.label}</text><text x="${point.x}" y="${point.y - 9}" class="trend-value">${point.month.value}</text>`).join("")}
-            </svg>
-        `;
-
-        const maxMonthlyRevenue = Math.max(...monthlyRevenue.map((month) => month.value), 1);
-        document.getElementById("revenue-chart").innerHTML = monthlyRevenue.map((month) => `
-            <div class="bar-chart-column">
-                <span class="bar-chart-value">${month.value.toLocaleString()} EGP</span>
-                <div class="bar-chart-track"><span class="bar-chart-bar" style="height:${Math.max((month.value / maxMonthlyRevenue) * 100, month.value ? 8 : 2)}%"></span></div>
-                <span class="bar-chart-label">${month.label}</span>
-            </div>
-        `).join("");
-
-        const statusLabels = { pending: "Pending", confirmed: "Confirmed" };
-        document.getElementById("status-chart").innerHTML = Object.entries(statusLabels).map(([status, label]) => {
-            const count = bookingStatuses[status] || 0;
-            const width = activeBookingsCount ? (count / activeBookingsCount) * 100 : 0;
-            return `<div class="status-chart-row"><div class="status-chart-meta"><span>${label}</span><strong>${count}</strong></div><div class="status-chart-track"><span class="status-chart-bar status-${status}" style="width:${width}%"></span></div></div>`;
-        }).join("");
-
-        const maxMonthlyBookings = Math.max(...monthlyBookings.map((month) => month.value), 1);
-        document.getElementById("booking-volume-chart").innerHTML = monthlyBookings.map((month) => `
-            <div class="bar-chart-column">
-                <span class="bar-chart-value">${month.value}</span>
-                <div class="bar-chart-track"><span class="bar-chart-bar booking-volume-bar" style="height:${Math.max((month.value / maxMonthlyBookings) * 100, month.value ? 8 : 2)}%"></span></div>
-                <span class="bar-chart-label">${month.label}</span>
-            </div>
-        `).join("");
-
-        const occupancyTrips = upcoming.filter((trip) => Number(trip.capacity) > 0);
-        document.getElementById("occupancy-chart").innerHTML = occupancyTrips.length ? occupancyTrips.map((trip) => {
-            const capacity = Number(trip.capacity);
-            const booked = Number(trip.booked) || 0;
-            const width = Math.min((booked / capacity) * 100, 100);
-            return `<div class="status-chart-row"><div class="status-chart-meta"><span>${trip.tripName}</span><strong>${booked}/${capacity}</strong></div><div class="status-chart-track"><span class="status-chart-bar occupancy-bar" style="width:${width}%"></span></div></div>`;
-        }).join("") : "<p>No upcoming capacity data yet.</p>";
-
-        const tripNames = {};
-        tripsSnap.forEach((docSnap) => { tripNames[docSnap.id] = docSnap.data().name || "Unnamed trip"; });
-        const tripDemand = Object.entries(guestsByTrip)
-            .map(([tripId, guests]) => ({ name: tripNames[tripId] || "Deleted trip", guests }))
-            .sort((a, b) => b.guests - a.guests)
-            .slice(0, 5);
-        const maxTripGuests = Math.max(...tripDemand.map((trip) => trip.guests), 1);
-        document.getElementById("trip-chart").innerHTML = tripDemand.length ? tripDemand.map((trip) => `
-            <div class="status-chart-row"><div class="status-chart-meta"><span>${trip.name}</span><strong>${trip.guests} guests</strong></div><div class="status-chart-track"><span class="status-chart-bar trip-demand-bar" style="width:${(trip.guests / maxTripGuests) * 100}%"></span></div></div>
-        `).join("") : "<p>No booking demand data yet.</p>";
-
-        const boatDemand = Object.entries(guestsByBoat)
-            .map(([name, guests]) => ({ name, guests }))
-            .sort((a, b) => b.guests - a.guests)
-            .slice(0, 5);
-        const maxBoatGuests = Math.max(...boatDemand.map((boat) => boat.guests), 1);
-        document.getElementById("boat-chart").innerHTML = boatDemand.length ? boatDemand.map((boat) => `
-            <div class="status-chart-row"><div class="status-chart-meta"><span>${boat.name}</span><strong>${boat.guests} guests</strong></div><div class="status-chart-track"><span class="status-chart-bar boat-demand-bar" style="width:${(boat.guests / maxBoatGuests) * 100}%"></span></div></div>
-        `).join("") : "<p>No boat demand data yet.</p>";
-
+        await navigator.clipboard.writeText(text);
+        notify("Day plan copied. Paste it into WhatsApp.", "ok");
     } catch (error) {
-        console.error("Error loading overview:", error);
-        document.getElementById("overview-grid").innerHTML = "<p>Failed to load overview.</p>";
+        console.error("Copy failed:", error);
+        notify("Could not copy the plan. Your browser blocked it.");
     }
 }
 
-
-
-
-async function getUpcomingSchedule(limitCount = 5) {
-    try {
-        const tripsSnap = await getDocs(collection(db, "trips"));
-        const bookings = await getActiveBookings();
-
-        let allSlots = [];
-        tripsSnap.forEach((docSnap) => {
-            const trip = docSnap.data();
-            const schedule = trip.schedule || [];
-            schedule.forEach((slot) => {
-                const slotDateTime = new Date(`${slot.date}T00:00:00`);
-                if (slotDateTime >= new Date()) {
-                    const text = formatScheduleText(slot);
-                    const booked = bookings
-                        .filter((b) => b.tripId === docSnap.id && (b.scheduleText === text || b.tripDate === slot.date))
-                        .reduce((sum, b) => sum + (b.peopleCount || 0), 0);
-
-                    // The overview is a list of booked upcoming trips, not every
-                    // configured schedule slot. A deleted (or cancelled) booking
-                    // therefore removes its slot from this list.
-                    if (booked === 0) return;
-
-                    allSlots.push({
-                        tripName: trip.name,
-                        date: slot.date,
-                        boatName: slot.boatName || "Not assigned",
-                        captainName: slot.captainName || "Not assigned",
-                        capacity: trip.capacity || 0,
-                        booked,
-                        sortKey: slotDateTime
-                    });
-                }
-            });
-        });
-
-        allSlots.sort((a, b) => a.sortKey - b.sortKey);
-        return allSlots.slice(0, limitCount);
-
-    } catch (error) {
-        console.error("Error loading upcoming schedule:", error);
-        return [];
-    }
+function addonText(booking) {
+    return (booking.addons || []).map((addon) => {
+        if (typeof addon === "string") return addon;
+        return `${addon.name || ""}${addon.peopleCount ? ` (${addon.peopleCount} people)` : ""}`;
+    }).filter(Boolean).join(", ");
 }
 
+function sumGuests(bookings, nameOf) {
+    const totals = {};
+    bookings.forEach((booking) => {
+        const name = nameOf(booking);
+        totals[name] = (totals[name] || 0) + (Number(booking.peopleCount) || 0);
+    });
+    return Object.entries(totals).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 6);
+}
 
+function columnChart(items) {
+    const top = Math.max(...items.map((item) => item.value), 1);
+    if (!items.some((item) => item.value)) return `<p class="quiet">No confirmed revenue in this period yet.</p>`;
+    return `
+        <ol class="columns">
+            ${items.map((item) => `
+                <li>
+                    <span class="col-value">${Math.round(item.value).toLocaleString("en-US")}</span>
+                    <span class="col-track"><i style="height:${(item.value / top) * 100}%"></i></span>
+                    <span class="col-label">${escapeHtml(item.label)}</span>
+                </li>
+            `).join("")}
+        </ol>
+    `;
+}
 
+function barList(items, format = (value) => value.toLocaleString("en-US")) {
+    const rows = items.filter((item) => item.value > 0);
+    if (!rows.length) return `<p class="quiet">No data yet.</p>`;
+    const top = Math.max(...rows.map((item) => item.value));
+    return `
+        <ol class="bars">
+            ${rows.map((item) => `
+                <li><span class="bar-name">${escapeHtml(item.name)}</span><span class="bar-value">${format(item.value)}</span><i style="width:${(item.value / top) * 100}%"></i></li>
+            `).join("")}
+        </ol>
+    `;
+}
 
+/* ---------------- BOOKINGS ---------------- */
 
+const BOOKING_VIEWS = { waiting: "Waiting", upcoming: "Upcoming", past: "Past", cancelled: "Cancelled", all: "All", calendar: "Calendar" };
+let activeBookingView = "";
+let activeBookingFlag = "";
+const openBookings = new Set();
 
-
-/* ---------------- SECTION WRAPPERS ---------------- */
+function openBookingsAt(view, { flag = "", id = "" } = {}) {
+    activeBookingView = view;
+    activeBookingFlag = flag;
+    openBookings.clear();
+    if (id) openBookings.add(id);
+    if (currentSection === "bookings") renderBookingsSection();
+    else goToSection("bookings");
+    if (id) setTimeout(() => document.getElementById(`bk-${id}`)?.scrollIntoView({ block: "center" }), 80);
+}
 
 function renderBookingsSection() {
     adminContent.innerHTML = `
-        <h2>Bookings</h2>
-
-        <div class="bookings-filter-bar">
-            <input type="text" id="booking-search" placeholder="Search by customer name...">
-            <input type="date" id="booking-date-filter">
-            <button id="clear-filters-btn">Clear Filters</button>
-            <button id="rebuild-availability-btn" title="Publish availability markers for active bookings">Rebuild Availability</button>
+        <header class="page-head">
+            <h1>Bookings</h1>
+            <div class="acts">
+                <button type="button" class="btn" data-act="export">Download for Excel</button>
+                <button type="button" class="btn" data-act="rebuild" title="Marks the times of every active booking as taken on the public website">Refresh website calendar</button>
+            </div>
+        </header>
+        <div class="tabs" id="booking-tabs" role="group" aria-label="Show bookings"></div>
+        <div class="filters" id="booking-filters">
+            <label>Search <input type="search" id="booking-search" placeholder="Customer, trip, boat or captain"></label>
+            <label>Trip date <input type="date" id="booking-date-filter"></label>
+            <button type="button" class="link" id="clear-filters-btn">Clear</button>
         </div>
-
-        <section class="admin-booking-calendar">
-            <div class="calendar-heading">
-                <h3>Booking Calendar</h3>
-                <label>Boat
-                    <select id="admin-calendar-boat">
-                        <option value="">Loading boats...</option>
-                    </select>
-                </label>
-            </div>
-            <div class="admin-calendar-month-controls">
-                <button type="button" id="admin-calendar-previous" aria-label="Previous month">Prev</button>
-                <strong id="admin-calendar-month-label"></strong>
-                <button type="button" id="admin-calendar-next" aria-label="Next month">Next</button>
-            </div>
-            <div class="admin-calendar-weekdays" aria-hidden="true">
-                <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
-            </div>
-            <div id="admin-calendar-events">Loading calendar...</div>
-        </section>
-
-        <div id="admin-bookings-list">Loading bookings...</div>
+        <div id="admin-bookings-list"><p class="quiet">Loading bookings...</p></div>
+        <datalist id="captain-names"></datalist>
     `;
-
-    document.getElementById("booking-search").addEventListener("input", () => loadBookingsList());
-    document.getElementById("booking-date-filter").addEventListener("change", () => loadBookingsList());
+    document.getElementById("booking-search").addEventListener("input", paintBookings);
+    document.getElementById("booking-date-filter").addEventListener("change", paintBookings);
     document.getElementById("clear-filters-btn").addEventListener("click", () => {
         document.getElementById("booking-search").value = "";
         document.getElementById("booking-date-filter").value = "";
-        loadBookingsList();
+        activeBookingFlag = "";
+        paintBookings();
     });
-
-    document.getElementById("rebuild-availability-btn").addEventListener("click", backfillBookedSlots);
-
-    document.getElementById("admin-calendar-boat").addEventListener("change", (event) => {
-        adminCalendarBoatId = event.target.value;
-        renderAdminBoatCalendar();
-    });
-    document.getElementById("admin-calendar-previous").addEventListener("click", () => {
-        adminCalendarMonth = new Date(adminCalendarMonth.getFullYear(), adminCalendarMonth.getMonth() - 1, 1);
-        renderAdminBoatCalendar();
-    });
-    document.getElementById("admin-calendar-next").addEventListener("click", () => {
-        adminCalendarMonth = new Date(adminCalendarMonth.getFullYear(), adminCalendarMonth.getMonth() + 1, 1);
-        renderAdminBoatCalendar();
-    });
-
-    loadBookingsList();
-    loadBookingCalendar();
+    paintBookings();
 }
 
-async function loadBookingCalendar() {
-    const calendarContainer = document.getElementById("admin-calendar-events");
-    const boatSelect = document.getElementById("admin-calendar-boat");
-    if (!calendarContainer || !boatSelect) return;
+function filteredBookings() {
+    const query = (document.getElementById("booking-search")?.value || "").trim().toLowerCase();
+    const date = document.getElementById("booking-date-filter")?.value || "";
+    const source = activeBookingFlag
+        ? bookingsWithFlag(activeBookingFlag)
+        : store.bookings.filter((booking) => activeBookingView === "all" || bookingView(booking) === activeBookingView);
+    const list = source.filter((booking) => {
+        if (date && bookingDay(booking) !== date) return false;
+        if (!query) return true;
+        const { phone, email } = bookingContact(booking);
+        return [booking.customerName, booking.tripName, booking.boatName, booking.captainName, phone, email]
+            .some((field) => String(field || "").toLowerCase().includes(query));
+    });
+    // Nearest trip first, except for lists that look back.
+    list.sort(byTripDay);
+    if (!activeBookingFlag && ["past", "cancelled", "all"].includes(activeBookingView)) list.reverse();
+    return list;
+}
 
+function paintBookings() {
+    const container = document.getElementById("admin-bookings-list");
+    if (!container) return;
+    if (bookingsFailed) {
+        container.innerHTML = `<p class="quiet">Bookings could not be loaded. Check your connection and refresh the page.</p>`;
+        return;
+    }
+    if (!store.bookings) return;
+
+    const counts = { all: store.bookings.length };
+    store.bookings.forEach((booking) => { counts[bookingView(booking)] = (counts[bookingView(booking)] || 0) + 1; });
+    if (!activeBookingView) activeBookingView = counts.waiting ? "waiting" : "upcoming";
+
+    document.getElementById("booking-tabs").innerHTML = Object.entries(BOOKING_VIEWS).map(([view, label]) => `
+        <button type="button" data-act="view" data-view="${view}" aria-pressed="${!activeBookingFlag && view === activeBookingView}">${label}${view === "calendar" ? "" : ` <span>${counts[view] || 0}</span>`}</button>
+    `).join("");
+    document.getElementById("captain-names").innerHTML = [...new Set(store.bookings.map((booking) => assigned(booking.captainName)).filter(Boolean))]
+        .map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+
+    const isCalendar = activeBookingView === "calendar" && !activeBookingFlag;
+    document.getElementById("booking-filters").hidden = isCalendar;
+    if (isCalendar) {
+        paintCalendar(container);
+        return;
+    }
+
+    const bookings = filteredBookings();
+    container.innerHTML = `
+        ${activeBookingFlag ? `<p class="flag-note">Showing: ${BOOKING_FLAGS[activeBookingFlag]} <button type="button" class="link" data-act="view" data-view="all">Show all bookings</button></p>` : ""}
+        ${bookings.length ? bookings.map(bookingRow).join("") : `<p class="quiet">No bookings here.</p>`}
+    `;
+}
+
+function bookingRow(booking) {
+    const id = escapeHtml(booking.id);
+    const status = statusOf(booking);
+    const isOpen = openBookings.has(booking.id);
+    return `
+        <article class="bk" id="bk-${id}">
+            <div class="bk-main">
+                <div><strong>${formatDay(bookingDay(booking), { day: "numeric", month: "short", year: "numeric" })}</strong><span>${escapeHtml(bookingTime(booking) || (bookingDay(booking) ? formatDay(bookingDay(booking), { weekday: "long" }) : "Not set"))}</span></div>
+                <div><strong>${escapeHtml(booking.customerName || "Customer")}</strong><span>${escapeHtml(booking.tripName || "Unnamed trip")}</span></div>
+                <div><strong>${escapeHtml(assigned(booking.boatName) || "No boat")}</strong><span>${escapeHtml(assigned(booking.captainName) || "No captain")}</span></div>
+                <div><strong>${money(booking.totalPrice)}</strong><span>${guests(booking.peopleCount)}</span></div>
+                ${statusTag(booking)}
+                <div class="acts">
+                    ${status === "pending" ? `<button type="button" class="btn btn-main" data-act="confirm" data-id="${id}">Confirm</button>` : ""}
+                    ${status === "cancelled" ? "" : messageLink(booking)}
+                    <button type="button" class="btn" data-act="toggle" data-id="${id}" aria-expanded="${isOpen}">${isOpen ? "Close" : "Details"}</button>
+                </div>
+            </div>
+            ${isOpen ? bookingPanel(booking) : ""}
+        </article>
+    `;
+}
+
+function bookingPanel(booking) {
+    const id = escapeHtml(booking.id);
+    const status = statusOf(booking);
+    const { phone, email } = bookingContact(booking);
+    const addons = addonText(booking);
+    const profit = (Number(booking.totalPrice) || 0) - (Number(booking.cost) || 0);
+    const boatName = assigned(booking.boatName);
+    const boatKnown = store.boats.some((boat) => boat.name === boatName);
+    const boats = [...store.boats].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+    return `
+        <div class="bk-panel">
+            <dl class="facts">
+                <div><dt>Phone</dt><dd>${phone ? `<a href="tel:${escapeHtml(phone)}">${escapeHtml(phone)}</a>` : "Not given"}</dd></div>
+                <div><dt>Email</dt><dd>${email ? escapeHtml(email) : "Not given"}</dd></div>
+                <div><dt>Add-ons</dt><dd>${addons ? escapeHtml(addons) : "None"}</dd></div>
+                <div><dt>Booked on</dt><dd>${formatAdminDateTime(booking.createdAt)}</dd></div>
+                <div><dt>Came from</dt><dd>${escapeHtml(getBookingSourceLabel(booking))}</dd></div>
+                <div><dt>Profit</dt><dd>${money(profit)}${Number(booking.cost) > 0 ? "" : " (no cost entered)"}</dd></div>
+            </dl>
+            <form class="bk-form" data-id="${id}">
+                <label>Trip date <input type="date" name="day" value="${bookingDay(booking)}"></label>
+                <label>Boat
+                    <select name="boat">
+                        <option value="">Not assigned</option>
+                        ${boatName && !boatKnown ? `<option value="keep" selected>${escapeHtml(boatName)}</option>` : ""}
+                        ${boats.map((boat) => `<option value="${escapeHtml(boat.id)}" ${boat.name === boatName ? "selected" : ""}>${escapeHtml(boat.name)}</option>`).join("")}
+                    </select>
+                </label>
+                <label>Captain <input type="text" name="captain" list="captain-names" value="${escapeHtml(assigned(booking.captainName))}"></label>
+                <label>Came from <select name="source">${buildBookingSourceOptions(booking, store.operators)}</select></label>
+                <label>Price (EGP) <input type="number" name="price" min="0" step="any" value="${Number(booking.totalPrice) || 0}"></label>
+                <label>Your cost (EGP) <input type="number" name="cost" min="0" step="any" value="${Number(booking.cost) || 0}"></label>
+                <div class="bk-form-end">
+                    <button type="submit" class="btn btn-main">Save changes</button>
+                    ${status === "cancelled"
+                        ? `<button type="button" class="btn" data-act="restore" data-id="${id}">Restore booking</button>`
+                        : `<button type="button" class="btn" data-act="cancel" data-id="${id}">Cancel booking</button>`}
+                    <button type="button" class="btn btn-danger" data-act="delete" data-id="${id}">Delete permanently</button>
+                </div>
+            </form>
+        </div>
+    `;
+}
+
+function buildBookingSourceOptions(booking, operators) {
+    const currentValue = getBookingSourceSelectValue(booking);
+    const options = [`<option value="${BOOKING_SOURCE_AQUAVIDA}">Bahara website</option>`];
+    let found = currentValue === BOOKING_SOURCE_AQUAVIDA;
+
+    [...operators]
+        .sort((first, second) => String(first.name || "").localeCompare(String(second.name || "")))
+        .forEach((operator) => {
+            const value = `${BOOKING_SOURCE_OPERATOR_PREFIX}${operator.id}`;
+            if (value === currentValue) found = true;
+            options.push(`<option value="${escapeHtml(value)}" ${value === currentValue ? "selected" : ""}>${escapeHtml(operator.name || "Unnamed operator")}</option>`);
+        });
+    if (!found) options.push(`<option value="${escapeHtml(currentValue)}" selected>${escapeHtml(getBookingSourceLabel(booking))}</option>`);
+    return options.join("");
+}
+
+function findBooking(id) {
+    return (store.bookings || []).find((booking) => booking.id === id);
+}
+
+// The public website reads these markers to show a time as taken.
+async function publishSlot(booking) {
+    if (!booking.slotKey) return;
+    await setDoc(doc(db, "bookedSlots", booking.slotKey), {
+        tripId: booking.tripId || "",
+        boatId: booking.boatId || "",
+        date: bookingDay(booking),
+        startTime: booking.startTime || "",
+        endTime: booking.endTime || "",
+        status: booking.status || "pending",
+        bookingId: booking.id,
+        createdAt: booking.createdAt || new Date().toISOString()
+    }, { merge: true });
+}
+
+async function releaseSlot(booking) {
+    if (!booking.slotKey) return;
+    const stillTaken = (store.bookings || []).some((other) =>
+        other.id !== booking.id && other.slotKey === booking.slotKey && statusOf(other) !== "cancelled");
+    if (!stillTaken) await deleteDoc(doc(db, "bookedSlots", booking.slotKey));
+}
+
+// Runs a change, reports the result and keeps the button from being pressed twice.
+async function runChange(button, success, change) {
+    if (button) button.disabled = true;
     try {
-        const [boatsSnapshot, bookingsSnapshot, tripsSnapshot] = await Promise.all([
-            getDocs(collection(db, "boats")),
-            getDocs(collection(db, "bookings")),
-            getDocs(collection(db, "trips"))
-        ]);
-        const boats = [];
-        boatsSnapshot.forEach((boatDoc) => {
-            const boat = boatDoc.data();
-            if (boat.status !== "out_of_service") boats.push({ id: boatDoc.id, ...boat });
-        });
-
-        adminCalendarBookings = [];
-        bookingsSnapshot.forEach((bookingDoc) => {
-            const booking = bookingDoc.data();
-            if (!isCancelledBooking(booking)) adminCalendarBookings.push(booking);
-        });
-
-        adminCalendarSlots = [];
-        tripsSnapshot.forEach((tripDoc) => {
-            const trip = tripDoc.data();
-            (trip.schedule || []).forEach((slot) => {
-                adminCalendarSlots.push({
-                    ...slot,
-                    tripId: tripDoc.id,
-                    tripName: trip.name || "Trip",
-                    capacity: trip.capacity || 0
-                });
-            });
-        });
-
-        if (boats.length === 0) {
-            boatSelect.innerHTML = `<option value="">No boats available</option>`;
-            calendarContainer.innerHTML = `<p class="no-slots">No boats available.</p>`;
-            return;
-        }
-
-        if (!boats.some((boat) => boat.id === adminCalendarBoatId)) {
-            adminCalendarBoatId = boats[0].id;
-        }
-
-        boatSelect.innerHTML = boats.map((boat) => `
-            <option value="${boat.id}" ${boat.id === adminCalendarBoatId ? "selected" : ""}>${boat.name}</option>
-        `).join("");
-        renderAdminBoatCalendar();
+        await change();
+        notify(success, "ok");
+        return true;
     } catch (error) {
-        console.error("Error loading booking calendar:", error);
-        calendarContainer.innerHTML = `<p class="no-slots">Could not load the booking calendar.</p>`;
+        console.error("Booking change failed:", error);
+        notify("That did not save. Check your connection and try again.");
+        return false;
+    } finally {
+        if (button) button.disabled = false;
     }
 }
 
-function renderAdminBoatCalendar() {
-    const calendarContainer = document.getElementById("admin-calendar-events");
-    const monthLabel = document.getElementById("admin-calendar-month-label");
-    if (!calendarContainer || !monthLabel || !adminCalendarBoatId) return;
+function confirmBooking(booking, button) {
+    return runChange(button, `${booking.customerName || "Booking"} is confirmed.`, () => updateDoc(doc(db, "bookings", booking.id), {
+        status: "confirmed",
+        bookingSource: getBookingSource(booking),
+        confirmedAt: new Date().toISOString()
+    }));
+}
 
-    const selectedMonth = adminCalendarMonth.getMonth();
-    const selectedYear = adminCalendarMonth.getFullYear();
-    const firstDay = new Date(selectedYear, selectedMonth, 1).getDay();
-    const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
-    const selectedBoatName = document.querySelector("#admin-calendar-boat option:checked")?.textContent.trim();
-    const selectedBoatBookings = adminCalendarBookings.filter((booking) =>
-        String(booking.boatId || "") === String(adminCalendarBoatId)
-        || (!booking.boatId && booking.boatName === selectedBoatName)
-    );
-    const bookingsByDate = selectedBoatBookings.reduce((grouped, booking) => {
-        const date = booking.tripDate || (booking.scheduleText || "").slice(0, 10);
-        if (date) (grouped[date] ||= []).push(booking);
-        return grouped;
-    }, {});
-    const selectedBoatSlots = adminCalendarSlots.filter((slot) =>
-        String(slot.boatId || slot.boatID || slot.id || "") === String(adminCalendarBoatId)
-        || normalizeBoatName(slot.boatName || slot.boat) === normalizeBoatName(selectedBoatName)
-    );
-    const slotsByDate = selectedBoatSlots.reduce((grouped, slot) => {
-        if (slot.date) (grouped[slot.date] ||= []).push(slot);
-        return grouped;
-    }, {});
+function cancelBooking(booking, button) {
+    if (!confirm(`Cancel the booking for ${booking.customerName || "this customer"}? The time opens up again on the website.`)) return;
+    return runChange(button, "Booking cancelled.", async () => {
+        await updateDoc(doc(db, "bookings", booking.id), { status: "cancelled" });
+        await releaseSlot(booking);
+    });
+}
 
-    function normalizeBoatName(name) {
-        return String(name || "").trim().toLowerCase();
+function restoreBooking(booking, button) {
+    return runChange(button, "Booking restored. It is waiting for confirmation.", async () => {
+        await updateDoc(doc(db, "bookings", booking.id), { status: "pending" });
+        await publishSlot({ ...booking, status: "pending" });
+    });
+}
+
+function deleteBooking(booking, button) {
+    if (!confirm(`Delete the booking for ${booking.customerName || "this customer"} permanently? This cannot be undone.`)) return;
+    return runChange(button, "Booking deleted.", async () => {
+        await deleteDoc(doc(db, "bookings", booking.id));
+        await releaseSlot(booking);
+    });
+}
+
+async function saveBooking(form) {
+    const booking = findBooking(form.dataset.id);
+    if (!booking) return;
+    const values = new FormData(form);
+    const day = values.get("day");
+    const boatValue = values.get("boat");
+    const source = values.get("source");
+    const updates = {
+        captainName: String(values.get("captain")).trim() || "Not assigned",
+        totalPrice: Number(values.get("price")) || 0,
+        cost: Number(values.get("cost")) || 0
+    };
+
+    if (day && day !== bookingDay(booking)) {
+        updates.tripDate = day;
+        updates.scheduleText = day;
+    }
+    if (boatValue !== "keep") {
+        const boat = store.boats.find((item) => item.id === boatValue);
+        const name = boat ? boat.name : "Not assigned";
+        if (name !== (assigned(booking.boatName) || "Not assigned")) {
+            updates.boatName = name;
+            updates.boatId = boat ? boat.id : "";
+        }
+    }
+    if (source !== getBookingSourceSelectValue(booking)) {
+        const isOperator = source.startsWith(BOOKING_SOURCE_OPERATOR_PREFIX);
+        updates.bookingSource = isOperator ? BOOKING_SOURCE_OPERATOR : BOOKING_SOURCE_AQUAVIDA;
+        updates.sourceOperatorId = isOperator ? source.slice(BOOKING_SOURCE_OPERATOR_PREFIX.length) : deleteField();
+        updates.sourceOperatorName = isOperator ? form.elements.source.selectedOptions[0].textContent.trim() : deleteField();
     }
 
-    function slotBookingCount(slot, date) {
-        return selectedBoatBookings
-            .filter((booking) => {
-                const bookingDate = booking.tripDate || (booking.scheduleText || "").slice(0, 10);
-                if (bookingDate !== date) return false;
-                if (booking.slotKey && slot.tripId) {
-                    return booking.slotKey === `${slot.tripId}|${adminCalendarBoatId}|${slot.date}|${slot.startTime}|${slot.endTime}`;
-                }
-                return (!slot.startTime || booking.startTime === slot.startTime)
-                    && (!slot.endTime || booking.endTime === slot.endTime);
-            })
-            .reduce((total, booking) => total + (Number(booking.peopleCount) || 0), 0);
+    // A new day or boat also moves the "taken" marker on the public calendar.
+    const moved = booking.slotKey && (updates.tripDate || updates.boatId !== undefined);
+    const next = { ...booking, ...updates };
+    if (moved) {
+        next.slotKey = [booking.tripId, next.boatId, bookingDay(next), booking.startTime, booking.endTime].join("|");
+        updates.slotKey = next.slotKey;
     }
 
-    monthLabel.textContent = adminCalendarMonth.toLocaleDateString("en-US", { month: "long", year: "numeric" });
-    const emptyDays = Array.from({ length: firstDay }, () => `<span class="admin-calendar-day empty" aria-hidden="true"></span>`).join("");
-    const monthDays = Array.from({ length: daysInMonth }, (_, index) => {
-        const day = index + 1;
-        const date = `${selectedYear}-${String(selectedMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-        const bookings = bookingsByDate[date] || [];
-        const slots = slotsByDate[date] || [];
-        const bookingSummary = bookings.map((booking) => `
-            <span class="admin-calendar-booking">${booking.customerName || "Customer"} <small>${booking.peopleCount || 0} guests</small></span>
-        `).join("");
-        const slotSummary = slots.map((slot) => {
-            const bookedPeople = slotBookingCount(slot, date);
-            const capacity = Number(slot.capacity) || 0;
-            const availability = capacity > 0 ? `${bookedPeople}/${capacity} booked` : `${bookedPeople} booked`;
-            return `<span class="admin-calendar-slot"><strong>${slot.startTime || "Time TBC"}${slot.endTime ? ` - ${slot.endTime}` : ""}</strong><small>${slot.tripName} | ${availability}</small></span>`;
-        }).join("");
+    const saved = await runChange(form.querySelector("[type=submit]"), "Changes saved.", async () => {
+        await updateDoc(doc(db, "bookings", booking.id), updates);
+        if (moved && statusOf(booking) !== "cancelled") {
+            await releaseSlot(booking);
+            if (next.boatId) await publishSlot(next);
+        }
+    });
+    if (saved) {
+        delete form.dataset.dirty;
+        queueRefresh();
+    }
+}
 
+async function rebuildWebsiteCalendar(button) {
+    if (!confirm("Mark the times of every active booking as taken on the public website?")) return;
+    const bookings = store.bookings.filter((booking) => statusOf(booking) !== "cancelled" && booking.slotKey);
+    await runChange(button, `Website calendar refreshed for ${bookings.length} booking${bookings.length === 1 ? "" : "s"}.`, async () => {
+        for (const booking of bookings) await publishSlot(booking);
+    });
+}
+
+function exportBookings() {
+    if (!store.bookings) return;
+    const bookings = activeBookingView === "calendar" && !activeBookingFlag ? [...store.bookings].sort(byTripDay) : filteredBookings();
+    const cell = (value) => {
+        let text = String(value ?? "");
+        // Stops a spreadsheet from running text that a visitor typed as a formula.
+        if (typeof value !== "number" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+        return `"${text.replace(/"/g, '""')}"`;
+    };
+    const rows = [["Trip date", "Time", "Customer", "Phone", "Email", "Trip", "Boat", "Captain", "Guests", "Add-ons", "Price EGP", "Cost EGP", "Status", "Came from", "Booked on"]];
+    bookings.forEach((booking) => {
+        const { phone, email } = bookingContact(booking);
+        const made = getBookingDate(booking.createdAt);
+        rows.push([bookingDay(booking), bookingTime(booking), booking.customerName, phone, email, booking.tripName, assigned(booking.boatName), assigned(booking.captainName),
+            Number(booking.peopleCount) || 0, addonText(booking), Number(booking.totalPrice) || 0, Number(booking.cost) || 0, STATUS_LABELS[statusOf(booking)], getBookingSourceLabel(booking), made ? dayKey(made) : ""]);
+    });
+    const file = new Blob(["\ufeff" + rows.map((row) => row.map(cell).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = `bahara-bookings-${dayFromToday(0)}.csv`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    notify(`Downloaded ${bookings.length} booking${bookings.length === 1 ? "" : "s"}.`, "ok");
+}
+
+function paintCalendar(container) {
+    const year = adminCalendarMonth.getFullYear();
+    const month = adminCalendarMonth.getMonth();
+    const boat = store.boats.find((item) => item.id === adminCalendarBoatId);
+    const sameBoat = (item) => !boat || item.boatId === boat.id
+        || String(item.boatName || "").trim().toLowerCase() === String(boat.name || "").trim().toLowerCase();
+    const days = {};
+    store.bookings.filter((booking) => statusOf(booking) !== "cancelled" && sameBoat(booking)).sort(byTripDay)
+        .forEach((booking) => (days[bookingDay(booking)] ||= []).push(booking));
+    const taken = new Set(store.bookings.filter((booking) => statusOf(booking) !== "cancelled").map((booking) => booking.slotKey));
+    const free = {};
+    store.trips.forEach((trip) => (trip.schedule || []).filter(sameBoat).forEach((slot) => {
+        const key = [trip.id, slot.boatId, slot.date, slot.startTime, slot.endTime].join("|");
+        if (!taken.has(key)) (free[slot.date] ||= []).push(`${slot.startTime ? `${slot.startTime} ` : ""}${trip.name || "Trip"}`);
+    }));
+
+    const cells = Array.from({ length: new Date(year, month + 1, 0).getDate() }, (_, index) => {
+        const key = dayKey(new Date(year, month, index + 1));
+        const bookings = days[key] || [];
+        const slots = free[key] || [];
         return `
-            <div class="admin-calendar-day ${bookings.length > 0 || slots.length > 0 ? "has-bookings" : ""}">
-                <strong>${day}</strong>
-                ${slots.length > 0 ? `<span class="admin-calendar-booking-count">${slots.length} scheduled slot${slots.length === 1 ? "" : "s"}</span>` : ""}
-                ${slotSummary}
-                ${bookings.length > 0 ? `<span class="admin-calendar-booking-count">${bookings.length} booking${bookings.length === 1 ? "" : "s"}</span>` : ""}
-                ${bookingSummary}
+            <div class="cal-day${key === dayFromToday(0) ? " is-today" : ""}${bookings.length || slots.length ? "" : " is-empty"}">
+                <span class="cal-num"><b>${index + 1}</b><span>${formatDay(key, { weekday: "long" })}</span></span>
+                ${bookings.map((booking) => `
+                    <button type="button" class="cal-item cal-${statusOf(booking)}" data-act="open" data-id="${escapeHtml(booking.id)}">
+                        <strong>${escapeHtml(assigned(booking.boatName) || "No boat")}</strong>${escapeHtml(booking.customerName || "Customer")}, ${Number(booking.peopleCount) || 0}
+                    </button>
+                `).join("")}
+                ${slots.map((slot) => `<span class="cal-item cal-free">Free: ${escapeHtml(slot)}</span>`).join("")}
             </div>
         `;
     }).join("");
 
-    calendarContainer.innerHTML = `${emptyDays}${monthDays}`;
+    container.innerHTML = `
+        <div class="cal-bar">
+            <div class="acts">
+                <button type="button" class="btn" data-act="month" data-step="-1">Previous</button>
+                <h2 aria-live="polite">${adminCalendarMonth.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</h2>
+                <button type="button" class="btn" data-act="month" data-step="1">Next</button>
+            </div>
+            <label>Boat
+                <select id="admin-calendar-boat">
+                    <option value="">All boats</option>
+                    ${store.boats.map((item) => `<option value="${escapeHtml(item.id)}" ${item.id === adminCalendarBoatId ? "selected" : ""}>${escapeHtml(item.name)}</option>`).join("")}
+                </select>
+            </label>
+            <p class="cal-key"><span class="tag tag-confirmed">Confirmed</span> <span class="tag tag-pending">Waiting</span></p>
+        </div>
+        <div class="cal-week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+        <div class="cal-grid">${`<span class="cal-pad"></span>`.repeat(new Date(year, month, 1).getDay())}${cells}</div>
+        <p class="quiet cal-none">Days without bookings are hidden on small screens.</p>
+    `;
+    document.getElementById("admin-calendar-boat").addEventListener("change", (event) => {
+        adminCalendarBoatId = event.target.value;
+        paintBookings();
+    });
 }
+
+/* Every button in the Today and Bookings sections is handled here. */
+adminContent.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-act]");
+    if (!button) return;
+    const { act, id, view, flag, day, step } = button.dataset;
+
+    if (act === "view") return openBookingsAt(view);
+    if (act === "flag") return openBookingsAt("all", { flag });
+    if (act === "copyday") return copyDayPlan(day);
+    if (act === "export") return exportBookings();
+    if (act === "rebuild") return rebuildWebsiteCalendar(button);
+    if (act === "month") {
+        adminCalendarMonth = new Date(adminCalendarMonth.getFullYear(), adminCalendarMonth.getMonth() + Number(step), 1);
+        return paintBookings();
+    }
+
+    const booking = findBooking(id);
+    if (!booking) return;
+    if (act === "open") return openBookingsAt(bookingView(booking), { id });
+    if (act === "confirm") return confirmBooking(booking, button);
+    if (act === "cancel") return cancelBooking(booking, button);
+    if (act === "restore") return restoreBooking(booking, button);
+    if (act === "delete") return deleteBooking(booking, button);
+    if (act === "toggle") {
+        if (openBookings.has(id)) openBookings.delete(id);
+        else openBookings.add(id);
+        const row = document.getElementById(`bk-${id}`);
+        row.outerHTML = bookingRow(booking);
+        document.querySelector(`#bk-${CSS.escape(id)} [data-act="toggle"]`).focus();
+        queueRefresh();
+    }
+});
+adminContent.addEventListener("input", (event) => {
+    const form = event.target.closest(".bk-form");
+    if (form) form.dataset.dirty = "1";
+});
+adminContent.addEventListener("submit", (event) => {
+    if (!event.target.matches(".bk-form")) return;
+    event.preventDefault();
+    saveBooking(event.target);
+});
 
 function renderTripsSection() {
     adminContent.innerHTML = `
-        <h2>Manage Trips</h2>
-        <div id="admin-trip-details"></div>
-        <section class="dashboard-chart admin-performance-section">
-            <div class="dashboard-chart-heading">
-                <h3>Trip performance</h3>
-                <span>Confirmed revenue and active bookings</span>
-            </div>
-            <div id="trip-performance-chart" class="performance-chart">Loading...</div>
-        </section>
-        <button id="add-trip-btn" class="book-btn">+ Add New Trip</button>
+        <header class="page-head">
+            <h1>Trips</h1>
+            <button type="button" id="add-trip-btn" class="btn btn-main">Add trip</button>
+        </header>
         <div id="trip-form-container"></div>
-        <div id="admin-trips-list">Loading trips...</div>
+        <div id="admin-trip-details"></div>
+        <div id="admin-trips-list"><p class="quiet">Loading trips...</p></div>
+        <section class="panel">
+            <div class="panel-head"><h2>How trips are doing</h2><span>All time, cancelled bookings left out</span></div>
+            <div id="trip-performance-chart"><p class="quiet">Loading...</p></div>
+        </section>
     `;
 
     document.getElementById("add-trip-btn").addEventListener("click", () => {
@@ -888,18 +1165,17 @@ function renderTripsSection() {
 
 function renderBoatsSection() {
     adminContent.innerHTML = `
-        <h2>Manage Boats</h2>
-        <div id="admin-boat-details"></div>
-        <section class="dashboard-chart admin-performance-section">
-            <div class="dashboard-chart-heading">
-                <h3>Boat performance</h3>
-                <span>Confirmed revenue and active bookings</span>
-            </div>
-            <div id="boat-performance-chart" class="performance-chart">Loading...</div>
-        </section>
-        <button id="add-boat-btn" class="book-btn">+ Add New Boat</button>
+        <header class="page-head">
+            <h1>Boats</h1>
+            <button type="button" id="add-boat-btn" class="btn btn-main">Add boat</button>
+        </header>
         <div id="boat-form-container"></div>
-        <div id="admin-boats-list">Loading boats...</div>
+        <div id="admin-boat-details"></div>
+        <div id="admin-boats-list"><p class="quiet">Loading boats...</p></div>
+        <section class="panel">
+            <div class="panel-head"><h2>How boats are doing</h2><span>All time, cancelled bookings left out</span></div>
+            <div id="boat-performance-chart"><p class="quiet">Loading...</p></div>
+        </section>
     `;
 
     document.getElementById("add-boat-btn").addEventListener("click", () => {
@@ -913,46 +1189,17 @@ function renderBoatsSection() {
 
 function renderOperatorsSection() {
     adminContent.innerHTML = `
-        <div class="dashboard-titlebar">
-            <div>
-                <span>OPERATOR ANALYTICS</span>
-                <h2>Team Performance</h2>
-            </div>
-            <small>Live staffing and booking data</small>
-        </div>
-        <div id="operator-summary-grid" class="overview-grid">Loading...</div>
-        <div class="dashboard-summary-layout">
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Operator status</h3>
-                    <span>Current availability</span>
-                </div>
-                <div class="booking-mix-content">
-                    <div id="operator-status-donut" class="booking-mix-donut" role="img" aria-label="Operator status distribution"></div>
-                    <div id="operator-status-legend" class="booking-mix-legend">Loading...</div>
-                </div>
-            </section>
-            <section class="dashboard-chart">
-                <div class="dashboard-chart-heading">
-                    <h3>Contact readiness</h3>
-                    <span>Complete operator profiles</span>
-                </div>
-                <div id="operator-contact-chart" class="status-chart">Loading...</div>
-            </section>
-        </div>
-        <section class="dashboard-chart admin-performance-section">
-            <div class="dashboard-chart-heading">
-                <h3>Operator performance</h3>
-                <span>Confirmed revenue and booking volume</span>
-            </div>
-            <div id="operator-performance-chart" class="performance-chart">Loading...</div>
-        </section>
-        <div class="operator-list-toolbar">
-            <h3>Operator directory</h3>
-            <button id="add-operator-btn" class="book-btn">+ Add Operator</button>
-        </div>
+        <header class="page-head">
+            <h1>Operators</h1>
+            <button type="button" id="add-operator-btn" class="btn btn-main">Add operator</button>
+        </header>
+        <div id="operator-summary-grid"></div>
         <div id="operator-form-container"></div>
-        <div id="admin-operators-list">Loading operators...</div>
+        <div id="admin-operators-list"><p class="quiet">Loading operators...</p></div>
+        <section class="panel">
+            <div class="panel-head"><h2>Bookings brought by operators</h2><span>All time, cancelled bookings left out</span></div>
+            <div id="operator-performance-chart"><p class="quiet">Loading...</p></div>
+        </section>
     `;
 
     document.getElementById("add-operator-btn").addEventListener("click", () => {
@@ -965,19 +1212,12 @@ function renderOperatorsSection() {
 
 function renderCustomersSection() {
     adminContent.innerHTML = `
-        <div class="dashboard-titlebar">
-            <div>
-                <span>CUSTOMER ACCOUNTS</span>
-                <h2>Customer Sign-ups &amp; Logins</h2>
-            </div>
-            <small>Registered website accounts</small>
+        <header class="page-head"><h1>Customers</h1></header>
+        <div id="customer-summary-grid"></div>
+        <div class="filters">
+            <label>Search <input type="search" id="customer-search" placeholder="Name, email or phone"></label>
         </div>
-        <div id="customer-summary-grid" class="overview-grid">Loading...</div>
-        <div class="customer-list-toolbar">
-            <h3>Customer directory</h3>
-            <input type="search" id="customer-search" class="customer-search-input" placeholder="Search name or email">
-        </div>
-        <div id="admin-customers-list">Loading customers...</div>
+        <div id="admin-customers-list"><p class="quiet">Loading customers...</p></div>
     `;
 
     document.getElementById("customer-search").addEventListener("input", renderCustomersList);
@@ -1012,97 +1252,58 @@ function renderCustomerSummary(customers) {
     const summaryGrid = document.getElementById("customer-summary-grid");
     if (!summaryGrid) return;
 
-    const now = Date.now();
-    const day = 24 * 60 * 60 * 1000;
-    let newThisMonth = 0;
-    let loggedInEver = 0;
-    let neverLoggedIn = 0;
-    let activeThisWeek = 0;
-
-    customers.forEach((customer) => {
-        const createdAt = getBookingDate(customer.createdAt);
-        const lastLoginAt = getBookingDate(customer.lastLoginAt);
-        const loginCount = Number(customer.loginCount) || 0;
-
-        if (createdAt && now - createdAt.getTime() <= 30 * day) newThisMonth++;
-        if (loginCount > 0 || lastLoginAt) loggedInEver++;
-        else neverLoggedIn++;
-        if (lastLoginAt && now - lastLoginAt.getTime() <= 7 * day) activeThisWeek++;
-    });
-
+    const month = 30 * 24 * 60 * 60 * 1000;
+    const recent = (value) => {
+        const date = getBookingDate(value);
+        return Boolean(date) && Date.now() - date.getTime() <= month;
+    };
     summaryGrid.innerHTML = `
-        <div class="overview-card">
-            <span class="overview-number">${customers.length}</span>
-            <span class="overview-label">Total Sign-ups</span>
-        </div>
-        <div class="overview-card">
-            <span class="overview-number">${newThisMonth}</span>
-            <span class="overview-label">Signed Up (30 days)</span>
-        </div>
-        <div class="overview-card">
-            <span class="overview-number">${loggedInEver}</span>
-            <span class="overview-label">Logged In At Least Once</span>
-        </div>
-        <div class="overview-card">
-            <span class="overview-number">${activeThisWeek}</span>
-            <span class="overview-label">Logged In (7 days)</span>
-        </div>
-        <div class="overview-card">
-            <span class="overview-number">${neverLoggedIn}</span>
-            <span class="overview-label">Signed Up, Never Logged In</span>
-        </div>
+        <dl class="figures">
+            <div><dt>Accounts</dt><dd>${customers.length}</dd></div>
+            <div><dt>Joined in the last 30 days</dt><dd>${customers.filter((customer) => recent(customer.createdAt)).length}</dd></div>
+            <div><dt>Signed in, last 30 days</dt><dd>${customers.filter((customer) => recent(customer.lastLoginAt)).length}</dd></div>
+            <div><dt>Have booked a trip</dt><dd>${customers.filter((customer) => customerBookings(customer).length).length}</dd></div>
+        </dl>
     `;
+}
+
+function customerBookings(customer) {
+    return (store.bookings || []).filter((booking) => booking.customerUid === customer.id && statusOf(booking) !== "cancelled");
 }
 
 function renderCustomersList() {
     const listContainer = document.getElementById("admin-customers-list");
     if (!listContainer) return;
 
-    const searchInput = document.getElementById("customer-search");
-    const query = (searchInput ? searchInput.value : "").trim().toLowerCase();
-
+    const query = (document.getElementById("customer-search")?.value || "").trim().toLowerCase();
+    const joined = (customer) => getBookingDate(customer.createdAt)?.getTime() || 0;
     const customers = allCustomers
-        .filter((customer) => {
-            if (!query) return true;
-            return [customer.displayName, customer.email, customer.phone]
-                .some((field) => String(field || "").toLowerCase().includes(query));
-        })
-        .sort((a, b) => {
-            const aDate = getBookingDate(b.createdAt);
-            const bDate = getBookingDate(a.createdAt);
-            const aTime = aDate ? aDate.getTime() : 0;
-            const bTime = bDate ? bDate.getTime() : 0;
-            return bTime - aTime;
-        });
+        .filter((customer) => !query || [customer.displayName, customer.email, customer.phone]
+            .some((field) => String(field || "").toLowerCase().includes(query)))
+        .sort((a, b) => joined(b) - joined(a));
 
     if (!customers.length) {
-        listContainer.innerHTML = allCustomers.length
-            ? "<p>No customers match your search.</p>"
-            : "<p>No customer accounts yet. Share the sign-up page to get started.</p>";
+        listContainer.innerHTML = `<p class="quiet">${allCustomers.length ? "No customers match your search." : "No customer accounts yet."}</p>`;
         return;
     }
 
     listContainer.innerHTML = customers.map((customer) => {
-        const name = customer.displayName || "Unnamed customer";
-        const loginCount = Number(customer.loginCount) || 0;
-        const hasLoggedIn = loginCount > 0 || Boolean(getBookingDate(customer.lastLoginAt));
-        const statusBadge = hasLoggedIn
-            ? `<span class="customer-badge is-active">Logged in ${loginCount} time${loginCount === 1 ? "" : "s"}</span>`
-            : `<span class="customer-badge is-never">Never logged in</span>`;
-
+        const bookings = customerBookings(customer);
+        const spent = bookings.filter(isConfirmedBooking).reduce((sum, booking) => sum + (Number(booking.totalPrice) || 0), 0);
+        const digits = phoneDigits(customer.phone);
         return `
-            <div class="admin-boat-card">
-                <div class="admin-trip-row">
-                    <span><strong>${escapeHtml(name)}</strong></span>
-                    ${statusBadge}
+            <article class="item">
+                <div class="item-text">
+                    <h3>${escapeHtml(customer.displayName || "Unnamed customer")}</h3>
+                    <p>${[customer.email, customer.phone].filter(Boolean).map(escapeHtml).join(", ") || "No contact details"}</p>
+                    <p>Joined ${formatAdminDate(customer.createdAt)}. Last sign-in: ${customer.lastLoginAt ? formatAdminDateTime(customer.lastLoginAt) : "never"}.</p>
                 </div>
-                <div class="customer-row-meta">
-                    ${customer.email ? `<span>${escapeHtml(customer.email)}</span>` : ""}
-                    ${customer.phone ? `<span>${escapeHtml(customer.phone)}</span>` : ""}
-                    <span>Joined: ${formatAdminDate(customer.createdAt)}</span>
-                    <span>Last login: ${hasLoggedIn ? formatAdminDateTime(customer.lastLoginAt) : "Never"}</span>
+                <p class="item-side"><strong>${bookings.length} booking${bookings.length === 1 ? "" : "s"}</strong>${money(spent)} confirmed</p>
+                <div class="acts">
+                    ${digits ? `<a class="btn" href="https://wa.me/${digits}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+                    ${customer.email ? `<a class="btn" href="mailto:${encodeURIComponent(customer.email)}">Email</a>` : ""}
                 </div>
-            </div>
+            </article>
         `;
     }).join("");
 }
@@ -1144,19 +1345,21 @@ async function loadOperatorsList() {
                 on_leave: "On leave",
                 inactive: "Inactive"
             }[getOperatorStatus(operator.status)];
-            const contact = [operator.email, operator.notes].filter(Boolean).map(escapeHtml).join(" | ");
             return `
-                <div class="admin-boat-card">
-                    <div class="admin-trip-row">
-                        <span><strong>${escapeHtml(operator.name)}</strong> | ${statusLabel}${operator.phone ? ` | ${escapeHtml(operator.phone)}` : ""}</span>
-                        <div>
-                            <button class="edit-operator-btn" data-id="${escapeHtml(operator.id)}">Edit</button>
-                            <button class="delete-operator-btn" data-id="${escapeHtml(operator.id)}">Delete</button>
+                <article class="item">
+                        <div class="item-text">
+                            <h3>${escapeHtml(operator.name)}</h3>
+                            <p>${[operator.phone, operator.email].filter(Boolean).map(escapeHtml).join(", ") || "No contact details"}</p>
+                            ${operator.notes ? `<p>${escapeHtml(operator.notes)}</p>` : ""}
+                            ${operator.details ? `<details><summary>Packages and prices</summary><p class="operator-details">${escapeHtml(operator.details)}</p></details>` : ""}
                         </div>
-                    </div>
-                    ${contact ? `<p>${contact}</p>` : ""}
-                    ${operator.details ? `<p class="operator-details">${escapeHtml(operator.details)}</p>` : ""}
-                </div>
+                        <span class="tag ${getOperatorStatus(operator.status) === "active" ? "tag-confirmed" : "tag-pending"}">${statusLabel}</span>
+                        <div class="acts">
+                            ${phoneDigits(operator.phone) ? `<a class="btn" href="https://wa.me/${phoneDigits(operator.phone)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
+                            <button type="button" class="btn edit-operator-btn" data-id="${escapeHtml(operator.id)}">Edit</button>
+                            <button type="button" class="btn btn-danger delete-operator-btn" data-id="${escapeHtml(operator.id)}">Delete</button>
+                        </div>
+                    </article>
             `;
         }).join("");
 
@@ -1173,75 +1376,17 @@ async function loadOperatorsList() {
 }
 
 function renderOperatorProfileAnalytics(operators) {
-    const summaryGrid = document.getElementById("operator-summary-grid");
-    if (!summaryGrid) return;
-
-    const statusCounts = { active: 0, on_leave: 0, inactive: 0 };
-    let emailCount = 0;
-    let phoneCount = 0;
-    let completeContactCount = 0;
-
-    operators.forEach((operator) => {
-        statusCounts[getOperatorStatus(operator.status)]++;
-        const hasEmail = Boolean(String(operator.email || "").trim());
-        const hasPhone = Boolean(String(operator.phone || "").trim());
-        if (hasEmail) emailCount++;
-        if (hasPhone) phoneCount++;
-        if (hasEmail && hasPhone) completeContactCount++;
-    });
-
-    const total = operators.length;
-    const activePercent = total ? Math.round(statusCounts.active / total * 100) : 0;
-    const onLeavePercent = total ? Math.round(statusCounts.on_leave / total * 100) : 0;
-
-    summaryGrid.innerHTML = `
-        <div class="overview-card">
-            <span class="overview-number">${total}</span>
-            <span class="overview-label">Total Operators</span>
-        </div>
-        <div class="overview-card">
-            <span class="overview-number">${statusCounts.active}</span>
-            <span class="overview-label">Active (${activePercent}%)</span>
-        </div>
-        <div class="overview-card">
-            <span id="operator-booking-coverage" class="overview-number">0%</span>
-            <span class="overview-label">Booking Coverage</span>
-        </div>
-        <div class="overview-card">
-            <span id="operator-confirmed-revenue" class="overview-number">0 EGP</span>
-            <span class="overview-label">Confirmed Revenue</span>
-        </div>
+    const summary = document.getElementById("operator-summary-grid");
+    if (!summary) return;
+    const count = (status) => operators.filter((operator) => getOperatorStatus(operator.status) === status).length;
+    summary.innerHTML = `
+        <dl class="figures">
+            <div><dt>Operators</dt><dd>${operators.length}</dd></div>
+            <div><dt>Active</dt><dd>${count("active")}</dd></div>
+            <div><dt>On leave</dt><dd>${count("on_leave")}</dd></div>
+            <div><dt>Confirmed revenue</dt><dd id="operator-confirmed-revenue">0 EGP</dd></div>
+        </dl>
     `;
-
-    const statusDonut = document.getElementById("operator-status-donut");
-    const activeEnd = activePercent;
-    const onLeaveEnd = activeEnd + onLeavePercent;
-    statusDonut.style.background = total
-        ? `conic-gradient(#35a66f 0 ${activeEnd}%, #4b8ac7 ${activeEnd}% ${onLeaveEnd}%, #d9534f ${onLeaveEnd}% 100%)`
-        : "#dce7eb";
-
-    const statusLegend = document.getElementById("operator-status-legend");
-    statusLegend.innerHTML = `
-        <div class="booking-mix-legend-row"><span><i class="legend-dot confirmed-dot"></i>Active</span><strong>${statusCounts.active}</strong></div>
-        <div class="booking-mix-legend-row"><span><i class="legend-dot on-leave-dot"></i>On leave</span><strong>${statusCounts.on_leave}</strong></div>
-        <div class="booking-mix-legend-row"><span><i class="legend-dot inactive-dot"></i>Inactive</span><strong>${statusCounts.inactive}</strong></div>
-    `;
-
-    const contactRows = [
-        { label: "Phone provided", count: phoneCount, className: "trip-demand-bar" },
-        { label: "Email provided", count: emailCount, className: "booking-volume-bar" },
-        { label: "Complete contact", count: completeContactCount, className: "status-confirmed" }
-    ];
-    const contactChart = document.getElementById("operator-contact-chart");
-    contactChart.innerHTML = contactRows.map((row) => {
-        const percent = total ? Math.round(row.count / total * 100) : 0;
-        return `
-            <div class="status-chart-row">
-                <div class="status-chart-meta"><span>${row.label}</span><strong>${row.count}/${total} (${percent}%)</strong></div>
-                <div class="status-chart-track"><span class="status-chart-bar ${row.className}" style="width:${percent}%"></span></div>
-            </div>
-        `;
-    }).join("");
 }
 
 async function loadOperatorPerformanceChart(operators) {
@@ -1249,7 +1394,6 @@ async function loadOperatorPerformanceChart(operators) {
     if (!container) return;
 
     const revenueCard = document.getElementById("operator-confirmed-revenue");
-    const coverageCard = document.getElementById("operator-booking-coverage");
     if (!operators.length) {
         container.innerHTML = "<p>Add operators to start tracking performance.</p>";
         return;
@@ -1284,17 +1428,13 @@ async function loadOperatorPerformanceChart(operators) {
         });
 
         const performanceRows = Object.values(stats).filter((row) => row.bookings > 0);
-        const matchedOperatorCount = performanceRows.length;
         const confirmedRevenue = performanceRows.reduce((total, row) => total + row.revenue, 0);
-        const coveragePercent = operators.length ? Math.round(matchedOperatorCount / operators.length * 100) : 0;
 
         revenueCard.textContent = `${confirmedRevenue.toLocaleString()} EGP`;
-        coverageCard.textContent = `${coveragePercent}%`;
         const performanceStats = Object.fromEntries(
             Object.entries(stats).filter(([, row]) => row.bookings > 0)
         );
         renderPerformanceChart(container, performanceStats, 7, "Operator");
-        container.insertAdjacentHTML("beforeend", "<p class=\"operator-chart-note\">Bookings use the selected operator source; older bookings fall back to captain name.</p>");
     } catch (error) {
         console.error("Error loading operator performance:", error);
         container.innerHTML = "<p>Failed to load operator performance.</p>";
@@ -1321,8 +1461,8 @@ function showOperatorForm(operator = null) {
             <label>Packages / details: <textarea id="operator-details" rows="10">${escapeHtml(details)}</textarea></label>
             <label>Notes: <textarea id="operator-notes">${escapeHtml(operator?.notes || "")}</textarea></label>
             <div>
-                <button type="submit" class="book-btn">${editingOperatorId ? "Update Operator" : "Add Operator"}</button>
-                <button type="button" id="cancel-operator-form-btn">Cancel</button>
+                <button type="submit" class="btn btn-main">${editingOperatorId ? "Update Operator" : "Add Operator"}</button>
+                <button type="button" id="cancel-operator-form-btn" class="btn">Cancel</button>
             </div>
         </form>
     `;
@@ -1332,6 +1472,7 @@ function showOperatorForm(operator = null) {
         editingOperatorId = null;
     });
     document.getElementById("operator-form").addEventListener("submit", handleOperatorFormSubmit);
+    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function handleOperatorFormSubmit(event) {
@@ -1359,7 +1500,7 @@ async function handleOperatorFormSubmit(event) {
         loadOperatorsList();
     } catch (error) {
         console.error("Error saving operator:", error);
-        alert("Could not save the operator.");
+        notify("Could not save the operator.");
     }
 }
 
@@ -1372,7 +1513,7 @@ async function editOperator(operatorId) {
         showOperatorForm(operatorDoc.data());
     } catch (error) {
         console.error("Error loading operator:", error);
-        alert("Could not load the operator.");
+        notify("Could not load the operator.");
     }
 }
 
@@ -1384,424 +1525,27 @@ async function deleteOperator(operatorId) {
         loadOperatorsList();
     } catch (error) {
         console.error("Error deleting operator:", error);
-        alert("Could not delete the operator.");
+        notify("Could not delete the operator.");
     }
 }
 
 function renderRevenueSection() {
     adminContent.innerHTML = `
-        <h2>Revenue</h2>
-        <section class="dashboard-chart revenue-over-time-panel">
-            <div class="dashboard-chart-heading">
-                <h3>Revenue over time</h3>
-                <span>Confirmed revenue by month</span>
-            </div>
-            <div id="revenue-over-time-chart" class="revenue-over-time-chart">Loading...</div>
+        <header class="page-head">
+            <div><h1>Revenue</h1><p>Confirmed bookings only, counted on the day they were made.</p></div>
+        </header>
+        <div id="admin-revenue"><p class="quiet">Loading revenue...</p></div>
+        <section class="panel">
+            <div class="panel-head"><h2>Revenue by month</h2><span>Last 12 months with bookings, EGP</span></div>
+            <div id="revenue-over-time-chart"><p class="quiet">Loading...</p></div>
         </section>
-        <div id="admin-revenue" class="revenue-container">Loading revenue...</div>
+        <div id="revenue-tables"></div>
     `;
     loadRevenue();
 }
 
 
 /* ---------------- TRIPS ---------------- */
-
-function buildBookingSourceOptions(booking, operators) {
-    const currentValue = getBookingSourceSelectValue(booking);
-    const options = [
-        `<option value="${BOOKING_SOURCE_AQUAVIDA}" ${currentValue === BOOKING_SOURCE_AQUAVIDA ? "selected" : ""}>AQUAVIDA</option>`
-    ];
-    let currentOperatorFound = currentValue === BOOKING_SOURCE_AQUAVIDA;
-
-    [...operators]
-        .sort((first, second) => String(first.name || "").localeCompare(String(second.name || "")))
-        .forEach((operator) => {
-            const value = `${BOOKING_SOURCE_OPERATOR_PREFIX}${operator.id}`;
-            const selected = value === currentValue ? " selected" : "";
-            if (selected) currentOperatorFound = true;
-            options.push(`<option value="${escapeHtml(value)}"${selected}>${escapeHtml(operator.name || "Unnamed operator")}</option>`);
-        });
-
-    if (!currentOperatorFound) {
-        options.push(`<option value="${escapeHtml(currentValue)}" selected>${escapeHtml(getBookingSourceLabel(booking))}</option>`);
-    }
-
-    return options.join("");
-}
-
-async function loadBookingsList() {
-    const listContainer = document.getElementById("admin-bookings-list");
-
-    try {
-        const operatorsRequest = getDocs(collection(db, "operators")).catch((error) => {
-            console.error("Error loading booking source operators:", error);
-            return null;
-        });
-        const [snapshot, operatorsSnapshot] = await Promise.all([
-            getDocs(collection(db, "bookings")),
-            operatorsRequest
-        ]);
-        const operators = [];
-        operatorsSnapshot?.forEach((operatorDoc) => {
-            operators.push({ id: operatorDoc.id, ...operatorDoc.data() });
-        });
-
-        if (snapshot.empty) {
-            listContainer.innerHTML = "<p>No bookings yet.</p>";
-            return;
-        }
-
-        // Sort by newest first
-        let bookings = [];
-        snapshot.forEach((docSnap) => {
-            bookings.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        // Cancelled bookings no longer occupy a boat time and are hidden from the active list.
-        bookings = bookings.filter((booking) => !isCancelledBooking(booking));
-        bookings.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-
-        // Apply search filter (by customer name)
-        const searchInput = document.getElementById("booking-search");
-        const searchTerm = searchInput ? searchInput.value.trim().toLowerCase() : "";
-        if (searchTerm) {
-            bookings = bookings.filter((booking) => 
-                (booking.customerName || "").toLowerCase().includes(searchTerm)
-            );
-        }
-
-        // Apply date filter (matches the trip's scheduled date, not the booking creation date)
-        const dateInput = document.getElementById("booking-date-filter");
-        const dateFilter = dateInput ? dateInput.value : "";
-        if (dateFilter) {
-            bookings = bookings.filter((booking) => 
-                (booking.scheduleText || "").includes(dateFilter)
-            );
-        }
-
-        if (bookings.length === 0) {
-            listContainer.innerHTML = "<p>No bookings match your search.</p>";
-            return;
-        }
-        let html = "";
-        bookings.forEach((booking) => {
-            const date = getBookingDate(booking.createdAt)?.toLocaleString() || "Unknown";
-            const status = getBookingStatus(booking);
-            const source = getBookingSource(booking);
-            const sourceLabel = getBookingSourceLabel(booking);
-            const sourceClass = source === BOOKING_SOURCE_OPERATOR ? "source-operator" : "source-aquavida";
-            const sourceOptions = buildBookingSourceOptions(booking, operators);
-            const cost = Number(booking.cost) || 0;
-            const totalPrice = Number(booking.totalPrice) || 0;
-            const peopleCount = Number(booking.peopleCount) || 0;
-            const profit = totalPrice - cost;
-            const addons = (booking.addons || []).map((addon) => {
-                const name = typeof addon === "string" ? addon : addon.name;
-                const addonPeople = typeof addon === "string" ? "" : addon.peopleCount;
-                return `${escapeHtml(name || "")}${addonPeople ? ` (${escapeHtml(addonPeople)} people)` : ""}`;
-            }).join(", ");
-
-            html += `
-    <div class="admin-booking-row">
-        <div class="booking-row-header">
-            <p><strong>${escapeHtml(booking.tripName || "Unnamed trip")}</strong></p>
-            <div class="booking-row-badges">
-                <span class="status-badge ${sourceClass}">${escapeHtml(sourceLabel)}</span>
-                <span class="status-badge status-${status}">${status}</span>
-            </div>
-        </div>
-        <p>Customer: ${escapeHtml(booking.customerName || "N/A")}</p>
-        <p>Boat: ${escapeHtml(booking.boatName || "Not assigned")}</p>
-        <p>Captain: ${escapeHtml(booking.captainName || "Not assigned")}</p>
-        <p>Date: ${escapeHtml(booking.scheduleText || "Not specified")}</p>
-        <p>Guests: ${peopleCount}</p>
-        ${addons ? `<p>Add-ons: ${addons}</p>` : ""}
-        <p>Revenue: ${totalPrice.toLocaleString()} EGP</p>
-        <p class="booking-date">Booked on: ${date}</p>
-
-        <div class="booking-source-row">
-            <label class="status-select-label">
-                Booking source:
-                <select class="status-select booking-source-select" data-id="${escapeHtml(booking.id)}">${sourceOptions}</select>
-            </label>
-            <button type="button" class="confirm-booking-btn" data-id="${escapeHtml(booking.id)}">${status === "confirmed" ? "Save source" : "Confirm booking"}</button>
-        </div>
-
-        <label class="status-select-label">
-            Status:
-            <select class="status-select" data-id="${escapeHtml(booking.id)}">
-                <option value="pending" ${status === "pending" ? "selected" : ""}>Pending</option>
-                <option value="confirmed" ${status === "confirmed" ? "selected" : ""}>Confirmed</option>
-                <option value="cancelled" ${status === "cancelled" ? "selected" : ""}>Cancelled</option>
-            </select>
-        </label>
-
-        <div class="cost-edit-row">
-            <label>
-                Cost (EGP):
-                <input type="number" class="cost-input" data-id="${escapeHtml(booking.id)}" value="${cost}">
-            </label>
-            <button type="button" class="save-cost-btn" data-id="${escapeHtml(booking.id)}">Save</button>
-            <span class="profit-display">Profit: ${profit.toLocaleString()} EGP</span>
-        </div>
-
-        <button type="button" class="edit-booking-btn" data-id="${escapeHtml(booking.id)}">Edit Boat / Captain</button>
-        <button type="button" class="delete-booking-btn" data-id="${escapeHtml(booking.id)}">Delete Permanently</button>
-        <div class="booking-edit-form-container" data-id="${escapeHtml(booking.id)}"></div>
-    </div>
-`;
-        });
-
-        listContainer.innerHTML = html;
-
-        document.querySelectorAll(".status-select:not(.booking-source-select)").forEach((select) => {
-            select.addEventListener("change", () => updateBookingStatus(select.dataset.id, select.value));
-        });
-
-        document.querySelectorAll(".confirm-booking-btn").forEach((button) => {
-            button.addEventListener("click", () => {
-                const sourceSelect = document.querySelector(`.booking-source-select[data-id="${button.dataset.id}"]`);
-                confirmBookingWithSource(button.dataset.id, sourceSelect, button);
-            });
-        });
-
-        document.querySelectorAll(".save-cost-btn").forEach((btn) => {
-            btn.addEventListener("click", () => {
-                const input = document.querySelector(`.cost-input[data-id="${btn.dataset.id}"]`);
-                const newCost = parseFloat(input.value) || 0;
-                updateBookingCost(btn.dataset.id, newCost);
-            });
-        });
-
-        document.querySelectorAll(".edit-booking-btn").forEach((btn) => {
-            btn.addEventListener("click", () => showBookingEditForm(btn.dataset.id, bookings));
-        });
-
-        document.querySelectorAll(".delete-booking-btn").forEach((btn) => {
-            btn.addEventListener("click", () => deleteBooking(btn.dataset.id));
-        });
-
-    } catch (error) {
-        console.error("Error loading bookings:", error);
-        listContainer.innerHTML = "<p>Failed to load bookings.</p>";
-    }
-}
-
-async function syncBookedSlot(bookingId, { remove = false, ensure = false } = {}) {
-    try {
-        const bookingSnap = await getDoc(doc(db, "bookings", bookingId));
-        if (!bookingSnap.exists()) return;
-
-        const booking = bookingSnap.data();
-        const slotKey = booking.slotKey;
-        if (!slotKey) return;
-
-        const slotRef = doc(db, "bookedSlots", slotKey);
-
-        if (remove) {
-            await deleteDoc(slotRef);
-            return;
-        }
-
-        if (ensure) {
-            await setDoc(slotRef, {
-                tripId: booking.tripId || "",
-                boatId: booking.boatId || "",
-                date: booking.tripDate || booking.scheduleText || "",
-                startTime: booking.startTime || "",
-                endTime: booking.endTime || "",
-                status: booking.status || "pending",
-                bookingId,
-                createdAt: booking.createdAt || new Date().toISOString()
-            }, { merge: true });
-        }
-    } catch (error) {
-        console.warn("Booked slot marker could not be synchronised:", error);
-    }
-}
-
-async function backfillBookedSlots() {
-    const confirmed = confirm("Rebuild the public availability markers for every active booking?");
-    if (!confirmed) return;
-
-    try {
-        const snapshot = await getDocs(collection(db, "bookings"));
-        let written = 0;
-        let skipped = 0;
-
-        for (const bookingDoc of snapshot.docs) {
-            const booking = bookingDoc.data();
-            if (isCancelledBooking(booking) || !booking.slotKey) {
-                skipped++;
-                continue;
-            }
-
-            await setDoc(doc(db, "bookedSlots", booking.slotKey), {
-                tripId: booking.tripId || "",
-                boatId: booking.boatId || "",
-                date: booking.tripDate || booking.scheduleText || "",
-                startTime: booking.startTime || "",
-                endTime: booking.endTime || "",
-                status: booking.status || "pending",
-                bookingId: bookingDoc.id,
-                createdAt: booking.createdAt || new Date().toISOString()
-            }, { merge: true });
-            written++;
-        }
-
-        alert(`Availability rebuilt: ${written} slot(s) published, ${skipped} skipped.`);
-    } catch (error) {
-        console.error("Error rebuilding availability:", error);
-        alert("Could not rebuild availability.");
-    }
-}
-
-async function updateBookingStatus(bookingId, newStatus) {
-    try {
-        await updateDoc(doc(db, "bookings", bookingId), { status: newStatus });
-        await syncBookedSlot(bookingId, { remove: newStatus === "cancelled" });
-        loadBookingsList();
-        loadBookingCalendar();
-    } catch (error) {
-        console.error("Error updating booking status:", error);
-        alert("Failed to update status. Please try again.");
-    }
-}
-
-async function confirmBookingWithSource(bookingId, sourceSelect, button) {
-    if (!sourceSelect) return;
-
-    const sourceValue = sourceSelect.value;
-    const isOperatorSource = sourceValue.startsWith(BOOKING_SOURCE_OPERATOR_PREFIX);
-    const updates = {
-        status: "confirmed",
-        bookingSource: isOperatorSource ? BOOKING_SOURCE_OPERATOR : BOOKING_SOURCE_AQUAVIDA,
-        confirmedAt: new Date().toISOString()
-    };
-
-    if (isOperatorSource) {
-        const operatorId = sourceValue.slice(BOOKING_SOURCE_OPERATOR_PREFIX.length);
-        const operatorName = sourceSelect.selectedOptions[0]?.textContent.trim();
-        if (!operatorId || !operatorName) {
-            alert("Please choose an operator before confirming this booking.");
-            return;
-        }
-        updates.sourceOperatorId = operatorId;
-        updates.sourceOperatorName = operatorName;
-    } else {
-        updates.sourceOperatorId = deleteField();
-        updates.sourceOperatorName = deleteField();
-    }
-
-    const buttonText = button.textContent;
-    button.disabled = true;
-    button.textContent = "Saving...";
-
-    try {
-        await updateDoc(doc(db, "bookings", bookingId), updates);
-        loadBookingsList();
-        loadBookingCalendar();
-    } catch (error) {
-        console.error("Error confirming booking:", error);
-        button.disabled = false;
-        button.textContent = buttonText;
-        alert("Could not confirm this booking. Please try again.");
-    }
-}
-
-async function deleteBooking(bookingId) {
-    const confirmed = confirm("Delete this booking permanently? This action cannot be undone.");
-    if (!confirmed) return;
-
-    try {
-        await deleteDoc(doc(db, "bookings", bookingId));
-        await syncBookedSlot(bookingId, { remove: true });
-        loadBookingsList();
-        loadBookingCalendar();
-    } catch (error) {
-        console.error("Error deleting booking:", error);
-        alert("Failed to delete booking. Please try again.");
-    }
-}
-
-async function updateBookingCost(bookingId, newCost) {
-    try {
-        await updateDoc(doc(db, "bookings", bookingId), { cost: newCost });
-        loadBookingsList();
-    } catch (error) {
-        console.error("Error updating booking cost:", error);
-        alert("Failed to update cost. Please try again.");
-    }
-}
-
-
-
-async function showBookingEditForm(bookingId, bookings) {
-    const container = document.querySelector(`.booking-edit-form-container[data-id="${bookingId}"]`);
-    const booking = bookings.find((b) => b.id === bookingId);
-
-    if (!booking) return;
-
-    // If form is already open, close it (toggle)
-    if (container.innerHTML !== "") {
-        container.innerHTML = "";
-        return;
-    }
-
-    let boatOptions = `<option value="">Not assigned</option>`;
-    try {
-        const boatsSnapshot = await getDocs(collection(db, "boats"));
-        boatsSnapshot.forEach((docSnap) => {
-            const boat = docSnap.data();
-            const selected = boat.name === booking.boatName ? "selected" : "";
-            boatOptions += `<option value="${boat.name}" ${selected}>${boat.name}</option>`;
-        });
-    } catch (error) {
-        console.error("Error loading boats:", error);
-    }
-
-    container.innerHTML = `
-        <form class="admin-form booking-edit-form">
-            <label>Boat:
-                <select class="edit-boat-select">
-                    ${boatOptions}
-                </select>
-            </label>
-            <label>Captain:
-                <input type="text" class="edit-captain-input" value="${booking.captainName === "Not assigned" ? "" : (booking.captainName || "")}" placeholder="Captain name">
-            </label>
-            <div>
-                <button type="submit" class="book-btn">Save Changes</button>
-                <button type="button" class="cancel-booking-edit-btn">Cancel</button>
-            </div>
-        </form>
-    `;
-
-    container.querySelector(".booking-edit-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const newBoatName = container.querySelector(".edit-boat-select").value || "Not assigned";
-        const newCaptainName = container.querySelector(".edit-captain-input").value.trim() || "Not assigned";
-        updateBookingBoatCaptain(bookingId, newBoatName, newCaptainName);
-    });
-
-    container.querySelector(".cancel-booking-edit-btn").addEventListener("click", () => {
-        container.innerHTML = "";
-    });
-}
-
-async function updateBookingBoatCaptain(bookingId, boatName, captainName) {
-    try {
-        await updateDoc(doc(db, "bookings", bookingId), { boatName, captainName });
-        loadBookingsList();
-    } catch (error) {
-        console.error("Error updating booking boat/captain:", error);
-        alert("Failed to update. Please try again.");
-    }
-}
-
-
-
-
-
 
 async function loadTripsList() {
     const listContainer = document.getElementById("admin-trips-list");
@@ -1810,51 +1554,58 @@ async function loadTripsList() {
         const snapshot = await getDocs(collection(db, "trips"));
 
         if (snapshot.empty) {
-            listContainer.innerHTML = "<p>No trips yet. Add one above.</p>";
+            listContainer.innerHTML = `<p class="quiet">No trips yet. Add your first one.</p>`;
             return;
         }
 
-        let html = "";
-        snapshot.forEach((docSnap) => {
+        listContainer.innerHTML = snapshot.docs.map((docSnap) => {
             const trip = docSnap.data();
-
-            html += `
-                <div class="admin-trip-row">
-                    <span><strong>${trip.name}</strong></span>
-                    <div>
-                        <button class="details-trip-btn" data-id="${docSnap.id}">Details</button>
-                        <button class="edit-trip-btn" data-id="${docSnap.id}">Edit</button>
-                        <button class="delete-trip-btn" data-id="${docSnap.id}">Delete</button>
+            const id = escapeHtml(docSnap.id);
+            const boats = trip.boatOptions || [];
+            const prices = boats.map((boat) => Number(boat.price)).filter((price) => price > 0);
+            return `
+                <article class="item">
+                    ${itemPhoto(trip.background || boats[0]?.images?.[0])}
+                    <div class="item-text">
+                        <h3>${escapeHtml(trip.name || "Unnamed trip")}</h3>
+                        <p>${[trip.location, trip.duration].filter(Boolean).map(escapeHtml).join(", ")}</p>
+                        <p>${boats.length} boat${boats.length === 1 ? "" : "s"}${prices.length ? `, from ${money(Math.min(...prices))} per person` : `. <strong>No price set, so it cannot be booked.</strong>`}</p>
                     </div>
-                </div>
+                    <div class="acts">
+                        <button type="button" class="btn details-trip-btn" data-id="${id}">Details</button>
+                        <button type="button" class="btn edit-trip-btn" data-id="${id}">Edit</button>
+                        <a class="btn" href="trips-details.html?id=${encodeURIComponent(docSnap.id)}" target="_blank" rel="noopener">See on website</a>
+                        <button type="button" class="btn btn-danger delete-trip-btn" data-id="${id}">Delete</button>
+                    </div>
+                </article>
             `;
-        });
+        }).join("");
 
-        listContainer.innerHTML = html;
-
-        document.querySelectorAll(".details-trip-btn").forEach((btn) => {
-            btn.addEventListener("click", () => showTripDetails(btn.dataset.id));
-        });
-
-        document.querySelectorAll(".edit-trip-btn").forEach((btn) => {
-            btn.addEventListener("click", () => editTrip(btn.dataset.id));
-        });
-
-        document.querySelectorAll(".delete-trip-btn").forEach((btn) => {
-            btn.addEventListener("click", () => deleteTrip(btn.dataset.id));
-        });
-
+        document.querySelectorAll(".details-trip-btn").forEach((btn) => btn.addEventListener("click", () => showTripDetails(btn.dataset.id)));
+        document.querySelectorAll(".edit-trip-btn").forEach((btn) => btn.addEventListener("click", () => editTrip(btn.dataset.id)));
+        document.querySelectorAll(".delete-trip-btn").forEach((btn) => btn.addEventListener("click", () => deleteTrip(btn.dataset.id)));
     } catch (error) {
         console.error("Error loading trips:", error);
-        listContainer.innerHTML = "<p>Failed to load trips.</p>";
+        listContainer.innerHTML = `<p class="quiet">Trips could not be loaded. Refresh the page to try again.</p>`;
     }
+}
+
+function photoSource(path) {
+    const text = String(path || "").trim();
+    if (!text) return "images/photo-soon.svg";
+    const better = best(text);
+    return better !== text || /^(https?:|data:|images\/)/.test(text) ? better : `images/${text}`;
+}
+
+function itemPhoto(path, alt = "", className = "item-photo", sizes = "160px") {
+    return `<img class="${className}" src="${escapeHtml(photoSource(path))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"${path ? responsiveAttrs(path, sizes) : ""} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg'">`;
 }
 
 async function showTripDetails(tripId) {
     const detailsContainer = document.getElementById("admin-trip-details");
     if (!detailsContainer) return;
 
-    detailsContainer.innerHTML = `<section class="dashboard-chart admin-trip-details-panel">Loading trip details...</section>`;
+    detailsContainer.innerHTML = `<section class="panel">Loading trip details...</section>`;
 
     try {
         const tripsSnapshot = await getDocs(collection(db, "trips"));
@@ -1879,25 +1630,25 @@ async function showTripDetails(tripId) {
             const width = (booked / maxScheduledGuests) * 100;
             return `
                 <div class="status-chart-row">
-                    <div class="status-chart-meta"><span>${slot.date} | ${slot.boatName || "Boat not assigned"}</span><strong>${booked} guests</strong></div>
+                    <div class="status-chart-meta"><span>${escapeHtml(slot.date)} | ${escapeHtml(slot.boatName || "Boat not assigned")}</span><strong>${booked} guests</strong></div>
                     <div class="status-chart-track"><span class="status-chart-bar trip-detail-bar" style="width:${width}%"></span></div>
                 </div>
             `;
         }).join("") : "<p>No schedule has been added to this trip.</p>";
 
         detailsContainer.innerHTML = `
-            <section class="dashboard-chart admin-trip-details-panel">
-                <div class="dashboard-chart-heading">
-                    <h3>${trip.name || "Trip details"}</h3>
-                    <button type="button" class="close-trip-details" aria-label="Close trip details">Close</button>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>${escapeHtml(trip.name || "Trip details")}</h2>
+                    <button type="button" class="btn close-trip-details" aria-label="Close trip details">Close</button>
                 </div>
-                <div class="trip-details-summary">
-                    <div><span>Location</span><strong>${trip.location || "Not set"}</strong></div>
-                    <div><span>Duration</span><strong>${trip.duration || "Not set"}</strong></div>
-                    <div><span>Guests booked</span><strong>${bookedGuests}</strong></div>
-                </div>
-                <p class="trip-details-description">${trip.description || "No description has been added."}</p>
-                <h4 class="trip-details-subheading">Scheduled departures</h4>
+                <dl class="facts">
+                    <div><dt>Location</dt><dd>${escapeHtml(trip.location || "Not set")}</dd></div>
+                    <div><dt>Duration</dt><dd>${escapeHtml(trip.duration || "Not set")}</dd></div>
+                    <div><dt>Guests booked</dt><dd>${bookedGuests}</dd></div>
+                </dl>
+                <p class="trip-details-description">${escapeHtml(trip.description || "No description has been added.")}</p>
+                <h3>Scheduled departures</h3>
                 <div class="status-chart">${scheduleBars}</div>
             </section>
         `;
@@ -1928,39 +1679,13 @@ async function showTripForm(trip = null) {
         })
         : [];
 
-    currentTripCapacity = currentBoatOptions.length > 0 
-    ? Math.max(...currentBoatOptions.map((opt) => opt.capacity || 0)) 
-    : null;
-
-
-    scheduleOccupancy = {};
-
-    if (editingTripId && currentSchedule.length > 0) {
-        try {
-            const bookings = await getActiveBookings();
-            currentSchedule.forEach((slot, index) => {
-                const text = formatScheduleText(slot);
-                scheduleOccupancy[index] = bookings
-                    .filter((b) => b.tripId === editingTripId && b.scheduleText === text)
-                    .reduce((sum, b) => sum + (b.peopleCount || 0), 0);
-            });
-        } catch (error) {
-            console.error("Error computing occupancy:", error);
-        }
-    };
-
         formContainer.innerHTML = `
         <form id="trip-form" class="admin-form">
-            <label>Name: <input type="text" id="trip-name" value="${trip?.name || ""}" required></label>
-            <label>Location: <input type="text" id="trip-location" value="${trip?.location || ""}" required></label>
-            <label>Duration: <input type="text" id="trip-duration" value="${trip?.duration || ""}" required></label>
-            <label>Description: <textarea id="trip-description">${trip?.description || ""}</textarea></label>
-            <label>Background Image Path: <input type="text" id="trip-background" value="${trip?.background || ""}" placeholder="images/white-island-bg.jpeg"></label>
-
-
-
-
-
+            <label>Name: <input type="text" id="trip-name" value="${escapeHtml(trip?.name || "")}" required></label>
+            <label>Location: <input type="text" id="trip-location" value="${escapeHtml(trip?.location || "")}" required></label>
+            <label>Duration: <input type="text" id="trip-duration" value="${escapeHtml(trip?.duration || "")}" required></label>
+            <label>Description: <textarea id="trip-description" rows="5">${escapeHtml(trip?.description || "")}</textarea></label>
+            <label>Background Image Path: <input type="text" id="trip-background" value="${escapeHtml(trip?.background || "")}" placeholder="images/white-island-bg.jpeg"></label>
 
             <div class="schedule-section">
                 <h4>Available Boats & Pricing</h4>
@@ -1972,7 +1697,7 @@ async function showTripForm(trip = null) {
                     </select>
                     <input type="number" id="new-boatoption-price" placeholder="Price per person (EGP)">
                     <input type="number" id="new-boatoption-capacity" placeholder="Capacity">
-                    <button type="button" id="add-boatoption-btn">+ Add</button>
+                    <button type="button" id="add-boatoption-btn" class="btn">Add</button>
                 </div>
             </div>
 
@@ -1983,13 +1708,9 @@ async function showTripForm(trip = null) {
                 <div class="schedule-add-row">
                     <input type="text" id="new-gallery-image" placeholder="images/trip-photo1.jpg">
                     <input type="text" id="new-gallery-caption" placeholder="Write description for this photo">
-                    <button type="button" id="add-gallery-image-btn">+ Add</button>
+                    <button type="button" id="add-gallery-image-btn" class="btn">Add</button>
                 </div>
             </div>
-
-            <div class="schedule-section">
-                <h4>Optional Add-ons</h4>
-
 
             <div class="schedule-section">
                 <h4>Optional Add-ons</h4>
@@ -2006,13 +1727,13 @@ async function showTripForm(trip = null) {
                 <div class="schedule-add-row">
                     <input type="text" id="new-addon-image" placeholder="images/diving.jpeg">
                     <input type="text" id="new-addon-description" placeholder="Short description of this activity">
-                    <button type="button" id="add-addon-btn">+ Add</button>
+                    <button type="button" id="add-addon-btn" class="btn">Add</button>
                 </div>
             </div>
 
             <div>
-                <button type="submit" class="book-btn">${editingTripId ? "Update Trip" : "Add Trip"}</button>
-                <button type="button" id="cancel-form-btn">Cancel</button>
+                <button type="submit" class="btn btn-main">${editingTripId ? "Update Trip" : "Add Trip"}</button>
+                <button type="button" id="cancel-form-btn" class="btn">Cancel</button>
             </div>
         </form>
     `;
@@ -2035,66 +1756,8 @@ async function showTripForm(trip = null) {
     });
 
     document.getElementById("trip-form").addEventListener("submit", handleTripFormSubmit);
+    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-
-function renderScheduleList() {
-    const scheduleList = document.getElementById("schedule-list");
-
-    if (currentSchedule.length === 0) {
-        scheduleList.innerHTML = "<p class='no-slots'>No dates added yet.</p>";
-        return;
-    }
-
-    scheduleList.innerHTML = currentSchedule.map((slot, index) => {
-    const booked = scheduleOccupancy[index] || 0;
-    const occupancyText = currentTripCapacity ? ` | Guests: ${booked}/${currentTripCapacity} booked` : "";
-    return `
-        <div class="schedule-slot">
-            <span>Date: ${slot.date} | Boat: ${slot.boatName || "Not assigned"} | Captain: ${slot.captainName || "Not assigned"}${occupancyText}</span>
-            <button type="button" class="remove-slot-btn" data-index="${index}">Remove</button>
-        </div>
-    `;
-}).join("");
-}
-
-function populateBoatDropdown() {
-    const boatSelect = document.getElementById("new-boat");
-
-    let options = `<option value="">Select Boat</option>`;
-    currentBoatOptions.forEach((opt) => {
-        options += `<option value="${opt.boatId}" data-name="${opt.boatName}">${opt.boatName}</option>`;
-    });
-
-    boatSelect.innerHTML = options;
-}
-
-
-
-
-async function addScheduleSlot() {
-    const date = document.getElementById("new-date").value;
-    const boatSelect = document.getElementById("new-boat");
-    const boatId = boatSelect.value;
-    const boatName = boatId ? boatSelect.options[boatSelect.selectedIndex].dataset.name : "Not assigned";
-    const captainName = document.getElementById("new-captain").value.trim() || "Not assigned";
-
-    if (!date || !boatId) {
-        alert("Please select a boat and date.");
-        return;
-    }
-
-    currentSchedule.push({ date, boatId, boatName, captainName });
-    renderScheduleList();
-
-    document.getElementById("new-date").value = "";
-    document.getElementById("new-boat").value = "";
-    document.getElementById("new-captain").value = "";
-
-    const conflicts = await checkScheduleConflicts(editingTripId);
-    showConflictWarning(conflicts);
-}
-
-
 
 function renderAddonsList() {
     const addonsList = document.getElementById("addons-list");
@@ -2106,7 +1769,7 @@ function renderAddonsList() {
 
         addonsList.innerHTML = currentAddons.map((addon, index) => `
         <div class="schedule-slot">
-            <span>Add-on: ${addon.name} | ${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"} ${addon.image ? `| Image: ${addon.image}` : ""}</span>
+            <span>Add-on: ${escapeHtml(addon.name)} | ${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"} ${addon.image ? `| Image: ${escapeHtml(addon.image)}` : ""}</span>
             <button type="button" class="remove-addon-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
@@ -2128,7 +1791,7 @@ function addAddon() {
     const description = document.getElementById("new-addon-description").value.trim();
 
     if (!name || isNaN(price)) {
-        alert("Please enter an addon name and price.");
+        notify("Please enter an addon name and price.");
         return;
     }
 
@@ -2141,8 +1804,6 @@ function addAddon() {
     document.getElementById("new-addon-description").value = "";
 }
 
-
-
 function renderBoatOptionsList() {
     const list = document.getElementById("boat-options-list");
 
@@ -2153,7 +1814,7 @@ function renderBoatOptionsList() {
 
     list.innerHTML = currentBoatOptions.map((opt, index) => `
         <div class="schedule-slot">
-            <span>Boat: ${opt.boatName} | ${opt.price} EGP / person | Capacity: ${opt.capacity}</span>
+            <span>Boat: ${escapeHtml(opt.boatName)} | ${opt.price} EGP / person | Capacity: ${opt.capacity}</span>
             <button type="button" class="remove-boatoption-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
@@ -2163,7 +1824,6 @@ function renderBoatOptionsList() {
             const index = parseInt(btn.dataset.index);
             currentBoatOptions.splice(index, 1);
             renderBoatOptionsList();
-            populateBoatDropdown(); // refresh schedule boat dropdown too
         });
     });
 }
@@ -2178,7 +1838,7 @@ async function populateBoatOptionSelect() {
         snapshot.forEach((docSnap) => {
     const boat = docSnap.data();
     const images = boat.images && boat.images.length > 0 ? boat.images : (boat.image ? [boat.image] : []);
-    options += `<option value="${docSnap.id}" data-name="${boat.name}" data-capacity="${boat.capacity || ""}" data-images='${JSON.stringify(images)}'>${boat.name}</option>`;
+    options += `<option value="${docSnap.id}" data-name="${escapeHtml(boat.name)}" data-capacity="${escapeHtml(boat.capacity || "")}" data-images="${escapeHtml(JSON.stringify(images))}">${escapeHtml(boat.name)}</option>`;
 });
 
         select.innerHTML = options;
@@ -2200,7 +1860,7 @@ function addBoatOption() {
     const boatId = select.value;
 
     if (!boatId) {
-        alert("Please select a boat.");
+        notify("Please select a boat.");
         return;
     }
 
@@ -2211,20 +1871,17 @@ function addBoatOption() {
     const capacity = parseInt(document.getElementById("new-boatoption-capacity").value);
 
     if (isNaN(price) || isNaN(capacity)) {
-        alert("Please enter price and capacity.");
+        notify("Please enter price and capacity.");
         return;
     }
 
     currentBoatOptions.push({ boatId, boatName, images, price, capacity });
     renderBoatOptionsList();
-    populateBoatDropdown();
 
     select.value = "";
     document.getElementById("new-boatoption-price").value = "";
     document.getElementById("new-boatoption-capacity").value = "";
 }
-
-
 
 function renderTripGalleryList() {
     const list = document.getElementById("trip-gallery-list");
@@ -2236,7 +1893,7 @@ function renderTripGalleryList() {
 
     list.innerHTML = currentTripGallery.map((item, index) => `
         <div class="schedule-slot">
-            <span>Image: ${item.image || "No image"} ${item.caption ? `| Caption: ${item.caption}` : ""}</span>
+            <span>Image: ${escapeHtml(item.image || "No image")} ${item.caption ? `| Caption: ${escapeHtml(item.caption)}` : ""}</span>
                 <button type="button" class="remove-gallery-image-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
@@ -2255,7 +1912,7 @@ function addGalleryImage() {
     const caption = document.getElementById("new-gallery-caption").value.trim();
 
     if (!path) {
-        alert("Please enter an image path.");
+        notify("Please enter an image path.");
         return;
     }
 
@@ -2264,27 +1921,6 @@ function addGalleryImage() {
 
     document.getElementById("new-gallery-image").value = "";
     document.getElementById("new-gallery-caption").value = "";
-}
-
-
-
-
-
-function showConflictWarning(conflicts) {
-    let warningBox = document.getElementById("conflict-warning");
-    if (!warningBox) {
-        warningBox = document.createElement("div");
-        warningBox.id = "conflict-warning";
-        document.getElementById("schedule-list").insertAdjacentElement("afterend", warningBox);
-    }
-
-    if (conflicts.length === 0) {
-        warningBox.innerHTML = "";
-        warningBox.className = "";
-    } else {
-        warningBox.className = "conflict-warning-box";
-        warningBox.innerHTML = conflicts.map((c) => `<p>Warning: ${c}</p>`).join("");
-    }
 }
 
 async function editTrip(tripId) {
@@ -2342,7 +1978,7 @@ async function handleTripFormSubmit(e) {
         
     } catch (error) {
         console.error("Error saving trip:", error);
-        alert("Failed to save trip. Please try again.");
+        notify("Failed to save trip. Please try again.");
     }
 }
 
@@ -2355,45 +1991,22 @@ async function deleteTrip(tripId) {
         loadTripsList();
     } catch (error) {
         console.error("Error deleting trip:", error);
-        alert("Failed to delete trip. Please try again.");
+        notify("Failed to delete trip. Please try again.");
     }
 }
 
-function renderPerformanceChart(container, stats, resultLimit = 7, entityLabel = "Item") {
+function renderPerformanceChart(container, stats, resultLimit = 7) {
     if (!container) return;
-
     const rows = Object.values(stats);
-    if (rows.length === 0) {
-        container.innerHTML = "<p>No active booking data yet.</p>";
+    const top = (metric) => rows.map((row) => ({ name: row.name, value: row[metric] })).sort((a, b) => b.value - a.value).slice(0, resultLimit);
+    if (!rows.some((row) => row.bookings)) {
+        container.innerHTML = `<p class="quiet">No bookings to show yet.</p>`;
         return;
     }
-
-    const renderVerticalChart = (metric, title, barClass, formatValue) => {
-        const metricRows = [...rows]
-            .sort((a, b) => b[metric] - a[metric] || b.bookings - a.bookings)
-            .slice(0, resultLimit);
-        const maxValue = Math.max(...metricRows.map((row) => row[metric]), 1);
-        return `
-            <div class="vertical-performance-card">
-                <h4>${title}</h4>
-                <div class="vertical-performance-chart">
-                    ${metricRows.map((row) => `
-                        <div class="vertical-performance-column" title="${escapeHtml(row.name)}: ${formatValue(row[metric])}">
-                            <strong>${formatValue(row[metric])}</strong>
-                            <div class="vertical-performance-track"><span class="vertical-performance-bar ${barClass}" style="height:${Math.max((row[metric] / maxValue) * 100, row[metric] ? 8 : 2)}%"></span></div>
-                            <span>${escapeHtml(row.name)}</span>
-                        </div>
-                    `).join("")}
-                </div>
-            </div>
-        `;
-    };
-
     container.innerHTML = `
-        <div class="performance-chart-caption">Top ${entityLabel.toLowerCase()}s by confirmed revenue and booking volume</div>
-        <div class="vertical-performance-grid">
-            ${renderVerticalChart("revenue", "Revenue by " + entityLabel, "revenue-performance-bar", (value) => `${value.toLocaleString()} EGP`)}
-            ${renderVerticalChart("bookings", "Bookings by " + entityLabel, "booking-performance-bar", (value) => `${value}`)}
+        <div class="two two-plain">
+            <div><h3>Confirmed revenue</h3>${barList(top("revenue"), money)}</div>
+            <div><h3>Bookings</h3>${barList(top("bookings"))}</div>
         </div>
     `;
 }
@@ -2441,59 +2054,42 @@ async function loadBoatsList() {
         const snapshot = await getDocs(collection(db, "boats"));
 
         if (snapshot.empty) {
-            listContainer.innerHTML = "<p>No boats yet. Add one above.</p>";
+            listContainer.innerHTML = `<p class="quiet">No boats yet. Add your first one.</p>`;
             return;
         }
 
-        let html = "";
-        snapshot.forEach((docSnap) => {
+        listContainer.innerHTML = snapshot.docs.map((docSnap) => {
             const boat = docSnap.data();
-            const statusLabel = {
-                active: "Active",
-                maintenance: "Maintenance",
-                out_of_service: "Out of Service"
-            }[boat.status] || boat.status;
-
-            const images = boat.images && boat.images.length > 0 
-                ? boat.images 
-                : (boat.image ? [boat.image] : []);
-
-            const thumbnailsHTML = images.map((img) => `
-                <img src="${img}" alt="${boat.name}" class="admin-boat-thumb" loading="lazy" decoding="async"${responsiveAttrs(img, "70px")}>
-            `).join("");
-
-            html += `
-                <div class="admin-boat-card">
-                    ${images.length > 0 ? `<div class="admin-boat-thumbs">${thumbnailsHTML}</div>` : ""}
-                    <div class="admin-trip-row">
-                        <span><strong>${boat.name}</strong> | Capacity: ${boat.capacity} | Status: ${statusLabel}</span>
-                        <div>
-                            <button class="details-boat-btn" data-id="${docSnap.id}">Details</button>
-                            <button class="edit-boat-btn" data-id="${docSnap.id}">Edit</button>
-                            <button class="delete-boat-btn" data-id="${docSnap.id}">Delete</button>
-                            <a href="boat-details.html?id=${docSnap.id}" target="_blank" rel="noopener" class="preview-boat-link" style="display:inline-block; padding: 7px 12px; background: #e0f2fe; color: #0284c7; border-radius: 6px; font-size: 13px; font-weight: 600; text-decoration: none; margin-left: 6px;">Public Page ↗</a>
-                        </div>
+            const id = escapeHtml(docSnap.id);
+            const images = boat.images?.length ? boat.images : (boat.image ? [boat.image] : []);
+            const status = { active: "In service", maintenance: "Maintenance", out_of_service: "Out of service" }[boat.status] || "Status not set";
+            const next = (store.bookings || []).filter((booking) => statusOf(booking) !== "cancelled" && bookingDay(booking) >= dayFromToday(0)
+                && (booking.boatId === docSnap.id || (!booking.boatId && booking.boatName === boat.name))).sort(byTripDay)[0];
+            return `
+                <article class="item">
+                    ${itemPhoto(images[0])}
+                    <div class="item-text">
+                        <h3>${escapeHtml(boat.name || "Unnamed boat")}</h3>
+                        <p>${guests(boat.capacity)}, ${images.length} photo${images.length === 1 ? "" : "s"}</p>
+                        <p>Next trip: ${next ? formatDay(bookingDay(next)) : "none booked"}</p>
                     </div>
-                </div>
+                    <span class="tag ${boat.status === "active" ? "tag-confirmed" : "tag-pending"}">${status}</span>
+                    <div class="acts">
+                        <button type="button" class="btn details-boat-btn" data-id="${id}">Details</button>
+                        <button type="button" class="btn edit-boat-btn" data-id="${id}">Edit</button>
+                        <a class="btn" href="boat-details.html?id=${encodeURIComponent(docSnap.id)}" target="_blank" rel="noopener">See on website</a>
+                        <button type="button" class="btn btn-danger delete-boat-btn" data-id="${id}">Delete</button>
+                    </div>
+                </article>
             `;
-        });
+        }).join("");
 
-        listContainer.innerHTML = html;
-        document.querySelectorAll(".details-boat-btn").forEach((btn) => {
-            btn.addEventListener("click", () => showBoatDetails(btn.dataset.id));
-        });
-
-        document.querySelectorAll(".edit-boat-btn").forEach((btn) => {
-            btn.addEventListener("click", () => editBoat(btn.dataset.id));
-        });
-
-        document.querySelectorAll(".delete-boat-btn").forEach((btn) => {
-            btn.addEventListener("click", () => deleteBoat(btn.dataset.id));
-        });
-
+        document.querySelectorAll(".details-boat-btn").forEach((btn) => btn.addEventListener("click", () => showBoatDetails(btn.dataset.id)));
+        document.querySelectorAll(".edit-boat-btn").forEach((btn) => btn.addEventListener("click", () => editBoat(btn.dataset.id)));
+        document.querySelectorAll(".delete-boat-btn").forEach((btn) => btn.addEventListener("click", () => deleteBoat(btn.dataset.id)));
     } catch (error) {
         console.error("Error loading boats:", error);
-        listContainer.innerHTML = "<p>Failed to load boats.</p>";
+        listContainer.innerHTML = `<p class="quiet">Boats could not be loaded. Refresh the page to try again.</p>`;
     }
 }
 
@@ -2501,7 +2097,7 @@ async function showBoatDetails(boatId) {
     const detailsContainer = document.getElementById("admin-boat-details");
     if (!detailsContainer) return;
 
-    detailsContainer.innerHTML = `<section class="dashboard-chart admin-trip-details-panel">Loading boat details...</section>`;
+    detailsContainer.innerHTML = `<section class="panel">Loading boat details...</section>`;
 
     try {
         const boatsSnapshot = await getDocs(collection(db, "boats"));
@@ -2525,39 +2121,39 @@ async function showBoatDetails(boatId) {
         const tripDemand = Object.entries(guestsByTrip).sort((a, b) => b[1] - a[1]).slice(0, 5);
         const maxTripGuests = Math.max(...tripDemand.map((trip) => trip[1]), 1);
         const statusLabel = {
-            active: "Active",
+            active: "In service",
             maintenance: "Maintenance",
-            out_of_service: "Out of Service"
+            out_of_service: "Out of service"
         }[boat.status] || boat.status || "Not set";
         const galleryHTML = images.length ? images.map((image, index) => `
-            <button type="button" class="boat-detail-photo-button" data-src="${image}" data-alt="${boat.name} photo ${index + 1}">
-                <img src="${image}" alt="${boat.name} photo ${index + 1}" class="boat-detail-photo" loading="lazy" decoding="async"${responsiveAttrs(image, "(max-width: 900px) 100vw, 300px")}>
+            <button type="button" class="boat-detail-photo-button" data-src="${escapeHtml(photoSource(image))}" data-alt="${escapeHtml(boat.name)} photo ${index + 1}">
+                ${itemPhoto(image, `${boat.name} photo ${index + 1}`, "boat-detail-photo", "300px")}
             </button>
         `).join("") : "<p>No photos have been added to this boat.</p>";
         const demandHTML = tripDemand.length ? tripDemand.map(([tripName, guests]) => `
             <div class="status-chart-row">
-                <div class="status-chart-meta"><span>${tripName}</span><strong>${guests} guests</strong></div>
+                <div class="status-chart-meta"><span>${escapeHtml(tripName)}</span><strong>${guests} guests</strong></div>
                 <div class="status-chart-track"><span class="status-chart-bar boat-detail-bar" style="width:${(guests / maxTripGuests) * 100}%"></span></div>
             </div>
         `).join("") : "<p>No booking demand data for this boat yet.</p>";
 
         detailsContainer.innerHTML = `
-            <section class="dashboard-chart admin-trip-details-panel admin-boat-details-panel">
-                <div class="dashboard-chart-heading">
-                    <h3>${boat.name || "Boat details"}</h3>
-                    <button type="button" class="close-boat-details" aria-label="Close boat details">Close</button>
+            <section class="panel">
+                <div class="panel-head">
+                    <h2>${escapeHtml(boat.name || "Boat details")}</h2>
+                    <button type="button" class="btn close-boat-details" aria-label="Close boat details">Close</button>
                 </div>
-                <div class="trip-details-summary">
-                    <div><span>Status</span><strong>${statusLabel}</strong></div>
-                    <div><span>Capacity</span><strong>${boat.capacity || "Not set"} guests</strong></div>
-                    <div><span>Guests booked</span><strong>${bookings.reduce((total, booking) => total + (Number(booking.peopleCount) || 0), 0)}</strong></div>
-                    <div><span>Engine</span><strong>${boat.engine || "Not set"}</strong></div>
-                    <div><span>Length</span><strong>${boat.length || "Not set"}</strong></div>
-                    <div><span>Year built</span><strong>${boat.year || "Not set"}</strong></div>
-                </div>
-                <h4 class="trip-details-subheading">Boat photos</h4>
+                <dl class="facts">
+                    <div><dt>Status</dt><dd>${statusLabel}</dd></div>
+                    <div><dt>Capacity</dt><dd>${boat.capacity || "Not set"} guests</dd></div>
+                    <div><dt>Guests booked</dt><dd>${bookings.reduce((total, booking) => total + (Number(booking.peopleCount) || 0), 0)}</dd></div>
+                    <div><dt>Engine</dt><dd>${escapeHtml(boat.engine || "Not set")}</dd></div>
+                    <div><dt>Length</dt><dd>${escapeHtml(boat.length || "Not set")}</dd></div>
+                    <div><dt>Year built</dt><dd>${escapeHtml(boat.year || "Not set")}</dd></div>
+                </dl>
+                <h3>Boat photos</h3>
                 <div class="boat-details-gallery">${galleryHTML}</div>
-                <h4 class="trip-details-subheading">Guest demand by trip</h4>
+                <h3>Guest demand by trip</h3>
                 <div class="status-chart">${demandHTML}</div>
             </section>
         `;
@@ -2580,7 +2176,7 @@ function openBoatPhoto(source, altText) {
     viewer.className = "boat-photo-viewer";
     viewer.innerHTML = `
         <button type="button" class="boat-photo-viewer-close" aria-label="Close enlarged photo">Close</button>
-        <img src="${source}" alt="${altText}">
+        <img src="${escapeHtml(source)}" alt="${escapeHtml(altText)}">
     `;
     document.body.appendChild(viewer);
 
@@ -2640,9 +2236,9 @@ function showBoatForm(boat = null) {
             <label>Capacity: <input type="number" id="boat-capacity" value="${boat?.capacity ?? ""}" required></label>
             <label>Status:
                 <select id="boat-status">
-                    <option value="active" ${boat?.status === "active" ? "selected" : ""}>Active</option>
+                    <option value="active" ${boat?.status === "active" ? "selected" : ""}>In service</option>
                     <option value="maintenance" ${boat?.status === "maintenance" ? "selected" : ""}>Maintenance</option>
-                    <option value="out_of_service" ${boat?.status === "out_of_service" ? "selected" : ""}>Out of Service</option>
+                    <option value="out_of_service" ${boat?.status === "out_of_service" ? "selected" : ""}>Out of service</option>
                 </select>
             </label>
 
@@ -2663,20 +2259,20 @@ function showBoatForm(boat = null) {
                 <h4>Photos</h4>
                 <div id="boat-images-list"></div>
 
-                <div class="schedule-add-row" style="margin-top: 10px;">
+                <div class="schedule-add-row">
                     <input type="text" id="new-boat-image" placeholder="e.g. images/boat1.jpeg or https://...">
-                    <button type="button" id="add-boat-image-btn">+ Add Photo</button>
+                    <button type="button" id="add-boat-image-btn" class="btn">Add Photo</button>
                 </div>
 
-                <div style="margin-top: 8px; font-size: 13px; color: #555;">
+                <div class="presets">
                     <span>Quick add preset photo:</span>
-                    <button type="button" class="quick-photo-btn" data-src="images/boat1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Boat 1</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/boat2_1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Boat 2</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/boat3_1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Boat 3</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/boat4_1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Boat 4</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/talah1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Talah</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/alia1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Alia</button>
-                    <button type="button" class="quick-photo-btn" data-src="images/prince1_1.jpeg" style="margin: 2px 4px; padding: 2px 8px; font-size: 12px; cursor: pointer;">Prince 1</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/boat1.jpeg">Boat 1</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/boat2_1.jpeg">Boat 2</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/boat3_1.jpeg">Boat 3</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/boat4_1.jpeg">Boat 4</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/talah1.jpeg">Talah</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/alia1.jpeg">Alia</button>
+                    <button type="button" class="quick-photo-btn" data-src="images/prince1_1.jpeg">Prince 1</button>
                 </div>
             </div>
 
@@ -2684,9 +2280,9 @@ function showBoatForm(boat = null) {
                 <textarea id="boat-description" placeholder="A comfortable, spacious vessel perfect for Red Sea island excursions and private snorkeling trips...">${escapeHtml(boat?.description || "")}</textarea>
             </label>
 
-            <div style="margin-top: 15px; display: flex; gap: 10px;">
-                <button type="submit" class="book-btn">${editingBoatId ? "Update Boat" : "Add Boat"}</button>
-                <button type="button" id="cancel-boat-form-btn">Cancel</button>
+            <div>
+                <button type="submit" class="btn btn-main">${editingBoatId ? "Update Boat" : "Add Boat"}</button>
+                <button type="button" id="cancel-boat-form-btn" class="btn">Cancel</button>
             </div>
         </form>
     `;
@@ -2710,6 +2306,7 @@ function showBoatForm(boat = null) {
     });
 
     document.getElementById("boat-form").addEventListener("submit", handleBoatFormSubmit);
+    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderBoatImagesList() {
@@ -2721,17 +2318,16 @@ function renderBoatImagesList() {
     }
 
     list.innerHTML = currentBoatImages.map((imgPath, index) => `
-        <div class="schedule-slot" style="display:flex; align-items:center; gap:12px; margin-bottom:8px; padding: 6px 10px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px;">
-            <img src="${imgPath}" alt="preview" style="width:48px; height:36px; object-fit:cover; border-radius:4px; border:1px solid #cbd5e1;" onerror="this.style.display='none';">
-            <span style="flex-grow:1; font-size: 13px; color: #334155; word-break:break-all;">${escapeHtml(imgPath)}</span>
-            <button type="button" class="remove-boat-image-btn" data-index="${index}" style="padding: 4px 8px; font-size: 12px; background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; border-radius: 4px; cursor: pointer;">Remove</button>
+        <div class="schedule-slot">
+            ${itemPhoto(imgPath, "", "slot-photo", "64px")}
+            <span>${escapeHtml(imgPath)}</span>
+            <button type="button" class="remove-boat-image-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
 
     document.querySelectorAll(".remove-boat-image-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
-            const index = parseInt(btn.dataset.index);
-            currentBoatImages.splice(index, 1);
+            currentBoatImages.splice(Number(btn.dataset.index), 1);
             renderBoatImagesList();
         });
     });
@@ -2741,7 +2337,7 @@ function addBoatImage() {
     const path = document.getElementById("new-boat-image").value.trim();
 
     if (!path) {
-        alert("Please enter an image path or URL.");
+        notify("Please enter an image path or URL.");
         return;
     }
 
@@ -2805,7 +2401,7 @@ async function handleBoatFormSubmit(e) {
 
     } catch (error) {
         console.error("Error saving boat:", error);
-        alert("Failed to save boat. Please try again.");
+        notify("Failed to save boat. Please try again.");
     }
 }
 
@@ -2818,197 +2414,87 @@ async function deleteBoat(boatId) {
         loadBoatsList();
     } catch (error) {
         console.error("Error deleting boat:", error);
-        alert("Failed to delete boat. Please try again.");
+        notify("Failed to delete boat. Please try again.");
     }
 }
 
-
-
 async function loadRevenue() {
-    const revenueContainer = document.getElementById("admin-revenue");
+    const summary = document.getElementById("admin-revenue");
+    const chart = document.getElementById("revenue-over-time-chart");
+    const tables = document.getElementById("revenue-tables");
 
     try {
         const snapshot = await getDocs(collection(db, "bookings"));
-
-        let todayRevenue = 0, todayCost = 0;
-        let weekRevenue = 0, weekCost = 0;
-        let monthRevenue = 0, monthCost = 0;
-        let allTimeRevenue = 0, allTimeCost = 0;
-
-        const revenueByTrip = {};
-        const revenueByBoat = {};
-        const revenueByMonth = {};
-
         const now = new Date();
         const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const startOfWeek = new Date(startOfToday);
-        startOfWeek.setDate(startOfToday.getDate() - startOfToday.getDay());
+        const startOfWeek = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());
         const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+        const periods = [
+            { label: "Today", from: startOfToday, revenue: 0, cost: 0 },
+            { label: "This week", from: startOfWeek, revenue: 0, cost: 0 },
+            { label: "This month", from: startOfMonth, revenue: 0, cost: 0 },
+            { label: "All time", from: null, revenue: 0, cost: 0 }
+        ];
+        const byTrip = {};
+        const byBoat = {};
+        const byMonth = {};
+        const add = (group, key, revenue, cost) => {
+            group[key] ||= { revenue: 0, cost: 0 };
+            group[key].revenue += revenue;
+            group[key].cost += cost;
+        };
 
         snapshot.forEach((docSnap) => {
-    const booking = docSnap.data();
-    if (!isConfirmedBooking(booking)) return;
-
-    const revenue = booking.totalPrice || 0;
-    const cost = booking.cost || 0;
-    const bookingDate = new Date(booking.createdAt);
-
-            allTimeRevenue += revenue;
-            allTimeCost += cost;
-
-            if (bookingDate >= startOfMonth) { monthRevenue += revenue; monthCost += cost; }
-            if (bookingDate >= startOfWeek) { weekRevenue += revenue; weekCost += cost; }
-            if (bookingDate >= startOfToday) { todayRevenue += revenue; todayCost += cost; }
-
-            const tripKey = booking.tripName || "Unknown Trip";
-            if (!revenueByTrip[tripKey]) revenueByTrip[tripKey] = { revenue: 0, cost: 0 };
-            revenueByTrip[tripKey].revenue += revenue;
-            revenueByTrip[tripKey].cost += cost;
-
-            const boatKey = booking.boatName || "Not assigned";
-            if (!revenueByBoat[boatKey]) revenueByBoat[boatKey] = { revenue: 0, cost: 0 };
-            revenueByBoat[boatKey].revenue += revenue;
-            revenueByBoat[boatKey].cost += cost;
-
-            const monthKey = `${bookingDate.getFullYear()}-${String(bookingDate.getMonth() + 1).padStart(2, "0")}`;
-            if (!revenueByMonth[monthKey]) revenueByMonth[monthKey] = { revenue: 0, cost: 0 };
-            revenueByMonth[monthKey].revenue += revenue;
-            revenueByMonth[monthKey].cost += cost;
+            const booking = docSnap.data();
+            if (!isConfirmedBooking(booking)) return;
+            const revenue = Number(booking.totalPrice) || 0;
+            const cost = Number(booking.cost) || 0;
+            const made = getBookingDate(booking.createdAt);
+            periods.forEach((period) => {
+                if (period.from && !(made && made >= period.from)) return;
+                period.revenue += revenue;
+                period.cost += cost;
+            });
+            add(byTrip, booking.tripName || "Unnamed trip", revenue, cost);
+            add(byBoat, assigned(booking.boatName) || "No boat", revenue, cost);
+            if (made) add(byMonth, dayKey(made).slice(0, 7), revenue, cost);
         });
 
-        const tripRowsHTML = Object.entries(revenueByTrip)
-            .sort((a, b) => b[1].revenue - a[1].revenue)
-            .map(([name, data]) => {
-                const profit = data.revenue - data.cost;
-                const margin = data.revenue > 0 ? ((profit / data.revenue) * 100).toFixed(1) : "0.0";
-                return `
-                    <div class="revenue-breakdown-row">
-                        <span>${name}</span>
-                        <span>Revenue: ${data.revenue.toLocaleString()} EGP</span>
-                        <span>Cost: ${data.cost.toLocaleString()} EGP</span>
-                        <span>Profit: ${profit.toLocaleString()} EGP (${margin}%)</span>
-                    </div>
-                `;
-            }).join("");
-
-        const boatRowsHTML = Object.entries(revenueByBoat)
-            .sort((a, b) => b[1].revenue - a[1].revenue)
-            .map(([name, data]) => {
-                const profit = data.revenue - data.cost;
-                return `
-                    <div class="revenue-breakdown-row">
-                        <span>${name}</span>
-                        <span>Revenue: ${data.revenue.toLocaleString()} EGP</span>
-                        <span>Cost: ${data.cost.toLocaleString()} EGP</span>
-                        <span>Profit: ${profit.toLocaleString()} EGP</span>
-                    </div>
-                `;
-            }).join("");
-
-        const monthNames = ["January", "February", "March", "April", "May", "June", 
-                             "July", "August", "September", "October", "November", "December"];
-
-        const monthRowsHTML = Object.entries(revenueByMonth)
-            .sort((a, b) => b[0].localeCompare(a[0]))
-            .map(([monthKey, data]) => {
-                const [year, month] = monthKey.split("-");
-                const monthLabel = `${monthNames[parseInt(month) - 1]} ${year}`;
-                const profit = data.revenue - data.cost;
-                const margin = data.revenue > 0 ? ((profit / data.revenue) * 100).toFixed(1) : "0.0";
-                return `
-                    <div class="revenue-breakdown-row">
-                        <span>${monthLabel}</span>
-                        <span>Revenue: ${data.revenue.toLocaleString()} EGP</span>
-                        <span>Cost: ${data.cost.toLocaleString()} EGP</span>
-                        <span>Profit: ${profit.toLocaleString()} EGP (${margin}%)</span>
-                    </div>
-                `;
-            }).join("");
-
-        const revenueMonths = Object.entries(revenueByMonth)
-            .sort((a, b) => a[0].localeCompare(b[0]))
-            .map(([monthKey, data]) => {
-                const [year, month] = monthKey.split("-");
-                return {
-                    label: `${monthNames[parseInt(month) - 1].slice(0, 3)} ${year.slice(-2)}`,
-                    value: data.revenue
-                };
-            });
-        renderMonthlyRevenueChart(document.getElementById("revenue-over-time-chart"), revenueMonths);
-
-        const allTimeProfit = allTimeRevenue - allTimeCost;
-        const todayProfit = todayRevenue - todayCost;
-        const weekProfit = weekRevenue - weekCost;
-        const monthProfit = monthRevenue - monthCost;
-
-        revenueContainer.innerHTML = `
-            <div class="revenue-summary">
-                <div class="revenue-card">
-                    <span class="revenue-label">Today</span>
-                    <span class="revenue-amount">${todayRevenue.toLocaleString()} EGP</span>
-                    <span class="revenue-sub">Profit: ${todayProfit.toLocaleString()} EGP</span>
-                </div>
-                <div class="revenue-card">
-                    <span class="revenue-label">This Week</span>
-                    <span class="revenue-amount">${weekRevenue.toLocaleString()} EGP</span>
-                    <span class="revenue-sub">Profit: ${weekProfit.toLocaleString()} EGP</span>
-                </div>
-                <div class="revenue-card">
-                    <span class="revenue-label">This Month</span>
-                    <span class="revenue-amount">${monthRevenue.toLocaleString()} EGP</span>
-                    <span class="revenue-sub">Profit: ${monthProfit.toLocaleString()} EGP</span>
-                </div>
-                <div class="revenue-card">
-                    <span class="revenue-label">All Time</span>
-                    <span class="revenue-amount">${allTimeRevenue.toLocaleString()} EGP</span>
-                    <span class="revenue-sub">Cost: ${allTimeCost.toLocaleString()} EGP</span>
-                    <span class="revenue-sub"><strong>Profit: ${allTimeProfit.toLocaleString()} EGP</strong></span>
-                </div>
-            </div>
-
-            <div class="revenue-breakdown-section">
-                <h4>Revenue & Profit by Trip</h4>
-                ${tripRowsHTML || "<p>No data yet.</p>"}
-            </div>
-
-            <div class="revenue-breakdown-section">
-                <h4>Revenue & Profit by Boat</h4>
-                ${boatRowsHTML || "<p>No data yet.</p>"}
-            </div>
-
-            <div class="revenue-breakdown-section">
-                <h4>Revenue & Profit by Month</h4>
-                ${monthRowsHTML || "<p>No data yet.</p>"}
-            </div>
+        summary.innerHTML = `
+            <dl class="figures">
+                ${periods.map((period) => `<div><dt>${period.label}</dt><dd>${money(period.revenue)}</dd><dd class="figure-note">Profit: ${money(period.revenue - period.cost)}</dd></div>`).join("")}
+            </dl>
         `;
 
+        const monthLabel = (key, options) => new Date(`${key}-01T00:00:00`).toLocaleDateString("en-GB", options);
+        chart.innerHTML = columnChart(Object.entries(byMonth).sort((a, b) => a[0].localeCompare(b[0])).slice(-12)
+            .map(([key, data]) => ({ label: monthLabel(key, { month: "short", year: "2-digit" }), value: data.revenue })));
+
+        const byRevenue = (group) => Object.entries(group).sort((a, b) => b[1].revenue - a[1].revenue);
+        const months = Object.entries(byMonth).sort((a, b) => b[0].localeCompare(a[0]))
+            .map(([key, data]) => [monthLabel(key, { month: "long", year: "numeric" }), data]);
+        tables.innerHTML = moneyTable("By trip", "Trip", byRevenue(byTrip)) + moneyTable("By boat", "Boat", byRevenue(byBoat)) + moneyTable("By month", "Month", months);
     } catch (error) {
         console.error("Error loading revenue:", error);
-        revenueContainer.innerHTML = "<p>Failed to load revenue.</p>";
+        summary.innerHTML = `<p class="quiet">Revenue could not be loaded. Refresh the page to try again.</p>`;
     }
 }
 
-function renderMonthlyRevenueChart(container, months) {
-    if (!container) return;
-    if (months.length === 0) {
-        container.innerHTML = "<p>No confirmed revenue data yet.</p>";
-        return;
-    }
-
-    const maxRevenue = Math.max(...months.map((month) => month.value), 1);
-    container.innerHTML = `
-        <div class="vertical-revenue-chart">
-            ${months.map((month) => `
-                <div class="vertical-revenue-column" title="${month.label}: ${month.value.toLocaleString()} EGP">
-                    <strong>${month.value.toLocaleString()}</strong>
-                    <div class="vertical-revenue-track"><span class="vertical-revenue-bar" style="height:${Math.max((month.value / maxRevenue) * 100, month.value ? 8 : 2)}%"></span></div>
-                    <span>${month.label}</span>
-                </div>
-            `).join("")}
-        </div>
+function moneyTable(title, nameLabel, rows) {
+    return `
+        <section class="panel">
+            <div class="panel-head"><h2>${title}</h2></div>
+            ${rows.length ? `
+                <div class="table-wrap"><table>
+                    <thead><tr><th scope="col">${nameLabel}</th><th scope="col">Revenue</th><th scope="col">Cost</th><th scope="col">Profit</th><th scope="col">Margin</th></tr></thead>
+                    <tbody>${rows.map(([name, data]) => `
+                        <tr><th scope="row">${escapeHtml(name)}</th><td>${money(data.revenue)}</td><td>${money(data.cost)}</td><td>${money(data.revenue - data.cost)}</td><td>${data.revenue > 0 ? Math.round((data.revenue - data.cost) / data.revenue * 100) : 0}%</td></tr>
+                    `).join("")}</tbody>
+                </table></div>
+            ` : `<p class="quiet">No data yet.</p>`}
+        </section>
     `;
 }
-
 
 /* ---------------- EXPENSES ---------------- */
 
@@ -3030,7 +2516,7 @@ async function loadExpensesList() {
 
         if (expenses.length === 0) {
             listContainer.innerHTML = "<p>No expenses recorded for this month.</p>";
-            summaryContainer.innerHTML = "";
+            summaryContainer.innerHTML = `<div class="panel-head"><h2>By category</h2></div><p class="quiet">Nothing recorded yet.</p>`;
             return;
         }
 
@@ -3043,11 +2529,12 @@ async function loadExpensesList() {
             byCategory[exp.category] = (byCategory[exp.category] || 0) + (exp.amount || 0);
 
             html += `
-                <div class="admin-trip-row">
-                    <span><strong>${exp.category}</strong> | ${exp.amount.toLocaleString()} EGP ${exp.notes ? `| ${exp.notes}` : ""}</span>
-                    <div>
-                        <button class="edit-expense-btn" data-id="${exp.id}">Edit</button>
-                        <button class="delete-expense-btn" data-id="${exp.id}">Delete</button>
+                <div class="line">
+                    <span><strong>${escapeHtml(exp.category || "Other")}</strong>${exp.notes ? ` ${escapeHtml(exp.notes)}` : ""}</span>
+                    <b>${money(exp.amount)}</b>
+                    <div class="acts">
+                        <button type="button" class="btn edit-expense-btn" data-id="${exp.id}">Edit</button>
+                        <button type="button" class="btn btn-danger delete-expense-btn" data-id="${exp.id}">Delete</button>
                     </div>
                 </div>
             `;
@@ -3056,14 +2543,14 @@ async function loadExpensesList() {
         listContainer.innerHTML = html;
 
         const categoryRowsHTML = Object.entries(byCategory).map(([cat, amount]) => `
-            <div class="revenue-breakdown-row">
-                <span>${cat}</span>
+            <div class="line">
+                <span>${escapeHtml(cat)}</span>
                 <span>${amount.toLocaleString()} EGP</span>
             </div>
         `).join("");
 
         summaryContainer.innerHTML = `
-            <h4>Total Expenses This Month: ${totalExpenses.toLocaleString()} EGP</h4>
+            <div class="panel-head"><h2>By category</h2><span>${money(totalExpenses)} in total</span></div>
             ${categoryRowsHTML}
         `;
 
@@ -3080,8 +2567,6 @@ async function loadExpensesList() {
         listContainer.innerHTML = "<p>Failed to load expenses.</p>";
     }
 }
-
-
 
 async function loadNetProfit() {
     const container = document.getElementById("net-profit-summary");
@@ -3112,20 +2597,20 @@ async function loadNetProfit() {
         const netProfit = tripRevenue - tripCost - totalExpenses;
 
         container.innerHTML = `
-            <h4>Net Profit - ${selectedMonth}</h4>
-            <div class="revenue-breakdown-row">
+            <div class="panel-head"><h2>Net profit</h2><span>Confirmed trips taking place this month</span></div>
+            <div class="line">
                 <span>Trip Revenue</span>
                 <span>${tripRevenue.toLocaleString()} EGP</span>
             </div>
-            <div class="revenue-breakdown-row">
+            <div class="line">
                 <span>Trip Costs</span>
                 <span>${tripCost.toLocaleString()} EGP</span>
             </div>
-            <div class="revenue-breakdown-row">
+            <div class="line">
                 <span>Monthly Expenses</span>
                 <span>${totalExpenses.toLocaleString()} EGP</span>
             </div>
-            <div class="revenue-breakdown-row">
+            <div class="line line-total">
                 <span><strong>Net Profit</strong></span>
                 <span><strong>${netProfit.toLocaleString()} EGP</strong></span>
             </div>
@@ -3135,13 +2620,6 @@ async function loadNetProfit() {
         container.innerHTML = "<p>Failed to load net profit.</p>";
     }
 }
-
-
-
-
-
-
-
 
 function showExpenseForm(expense = null) {
     const formContainer = document.getElementById("expense-form-container");
@@ -3160,11 +2638,11 @@ function showExpenseForm(expense = null) {
             </label>
             <label>Amount (EGP): <input type="number" id="expense-amount" value="${expense?.amount || ""}" required></label>
             <label>Month: <input type="month" id="expense-month" value="${expense?.month || selectedMonth}" required></label>
-            <label>Notes: <input type="text" id="expense-notes" value="${expense?.notes || ""}" placeholder="Optional details"></label>
+            <label>Notes: <input type="text" id="expense-notes" value="${escapeHtml(expense?.notes || "")}" placeholder="Optional details"></label>
 
             <div>
-                <button type="submit" class="book-btn">${editingExpenseId ? "Update Expense" : "Add Expense"}</button>
-                <button type="button" id="cancel-expense-form-btn">Cancel</button>
+                <button type="submit" class="btn btn-main">${editingExpenseId ? "Update Expense" : "Add Expense"}</button>
+                <button type="button" id="cancel-expense-form-btn" class="btn">Cancel</button>
             </div>
         </form>
     `;
@@ -3175,6 +2653,7 @@ function showExpenseForm(expense = null) {
     });
 
     document.getElementById("expense-form").addEventListener("submit", handleExpenseFormSubmit);
+    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 async function editExpense(expenseId) {
@@ -3217,10 +2696,11 @@ async function handleExpenseFormSubmit(e) {
         document.getElementById("expense-form-container").innerHTML = "";
         editingExpenseId = null;
         loadExpensesList();
+        loadNetProfit();
 
     } catch (error) {
         console.error("Error saving expense:", error);
-        alert("Failed to save expense. Please try again.");
+        notify("Failed to save expense. Please try again.");
     }
 }
 
@@ -3231,9 +2711,10 @@ async function deleteExpense(expenseId) {
     try {
         await deleteDoc(doc(db, "expenses", expenseId));
         loadExpensesList();
+        loadNetProfit();
     } catch (error) {
         console.error("Error deleting expense:", error);
-        alert("Failed to delete expense. Please try again.");
+        notify("Failed to delete expense. Please try again.");
     }
 }
 

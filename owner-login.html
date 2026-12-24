@@ -4,80 +4,69 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#032d4d">
-    <meta name="description" content="Owner login for AQUAVIDA management and staff access.">
-    <meta property="og:title" content="Owner Login | AQUAVIDA">
-    <meta property="og:description" content="Owner login for AQUAVIDA management and staff access.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://mernawasim2005-web.github.io/BoatTrips/owner-login.html">
-    <meta property="og:image" content="https://mernawasim2005-web.github.io/BoatTrips/favicon.svg">
-    <meta name="twitter:card" content="summary_large_image">
-
-    <title>Owner Login</title>
-
+    <meta name="theme-color" content="#0a1c2a">
+    <meta name="description" content="Owner login for Bahara.">
     <meta name="robots" content="noindex, nofollow">
+
+    <title>Owner Login | Bahara</title>
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
-    <link rel="canonical" href="https://mernawasim2005-web.github.io/BoatTrips/owner-login.html">
-    <link rel="stylesheet" href="style.css?v=43">
+    <link rel="stylesheet" href="style.css?v=50">
+    <link rel="stylesheet" href="site.css?v=1">
 </head>
 
-<body>
+<body class="account-page">
 
     <!-- Navigation -->
-    <nav>
-        <div class="logo"><img src="AQUAVIDA_WORD.png?v=2" alt="AQUAVIDA" class="logo-word" width="500" height="87" decoding="async"></div>
-
-        <div class="nav-links">
-            <a href="index.html">Home</a>
-            <a href="trips.html">Trips</a>
-            <a href="about.html">About Us</a>
-            <a href="contact.html">Contact</a>
-            <a href="fleet.html">Our Fleet</a>
+    <header class="bar">
+        <div class="bar-in" role="navigation" aria-label="Main">
+            <div class="bar-side">
+                <a href="trips.html">Trips</a>
+                <a href="fleet.html">Our Fleet</a>
+            </div>
+            <a class="bar-logo" href="index.html" aria-label="Bahara home"><img class="lg-navy" src="images/bahara-navy.svg" alt="Bahara" width="1018" height="113"><img class="lg-white" src="images/bahara-white.svg" alt="" width="1018" height="113"></a>
+            <div class="bar-side bar-right">
+                <a href="about.html">About Us</a>
+                <a href="contact.html">Contact</a>
+                <a href="account.html">My Account</a>
+            </div>
+            <button type="button" class="bar-menu" aria-expanded="false">Menu</button>
         </div>
-    </nav>
+    </header>
 
 
-    <!-- Login Form -->
-    <section class="login-section">
 
-        <div class="login-box">
+    <section class="account-section">
+        <div class="account-card">
 
             <h1>Owner Login</h1>
 
-            <p class="section-description">
-                Sign in to manage your trips and bookings
-            </p>
+            <p class="account-subtitle">Sign in to manage your trips and bookings.</p>
 
-            <p class="owner-login-note" id="owner-login-note" hidden>
-                This account does not have dashboard access.
-            </p>
+            <p class="error-message" id="owner-login-note" role="alert" hidden>This account does not have dashboard access.</p>
 
-            <form id="login-form">
+            <form class="account-form" id="login-form">
                 <label>
-                    Email:
-                    <input type="email" id="login-email" required>
+                    Email
+                    <input type="email" id="login-email" required autocomplete="email">
                 </label>
 
                 <label>
-                    Password:
-                    <input type="password" id="login-password" required>
+                    Password
+                    <input type="password" id="login-password" required autocomplete="current-password">
                 </label>
 
-                <p id="login-error" class="error-message"></p>
+                <p id="login-error" class="error-message" role="alert"></p>
 
-                
-                <button type="submit" class="book-btn">Login</button>
-                
-
+                <button type="submit" class="account-submit">Sign in</button>
             </form>
 
         </div>
-
     </section>
 
     <script type="module" src="owner-login.js?v=3"></script>
+    <script src="js/site.js?v=50" defer></script>
 
 </body>
 

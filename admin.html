@@ -4,82 +4,52 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#032d4d">
-    <meta name="description" content="AQUAVIDA admin dashboard for managing trips and bookings.">
-    <meta property="og:title" content="AQUAVIDA Admin Dashboard">
-    <meta property="og:description" content="AQUAVIDA admin dashboard for managing trips and bookings.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://mernawasim2005-web.github.io/BoatTrips/admin.html">
-    <meta property="og:image" content="https://mernawasim2005-web.github.io/BoatTrips/favicon.svg">
-    <meta name="twitter:card" content="summary_large_image">
-
-    <title>Admin Dashboard</title>
-
+    <meta name="theme-color" content="#0a1c2a">
+    <meta name="description" content="Bahara dashboard for managing trips and bookings.">
     <meta name="robots" content="noindex, nofollow">
+
+    <title>Bahara Dashboard</title>
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
-    <link rel="canonical" href="https://mernawasim2005-web.github.io/BoatTrips/admin.html">
-    <link rel="stylesheet" href="style.css?v=43">
+    <link rel="stylesheet" href="admin.css?v=1">
 </head>
 
 <body>
 
     <div class="admin-layout">
 
-        <!-- Sidebar -->
         <aside class="admin-sidebar">
-            <div class="logo"><img src="AQUAVIDA_WORD.png?v=2" alt="AQUAVIDA" class="logo-word" width="500" height="87" decoding="async"></div>
-
-            <div class="admin-sidebar-buttons">
-                <button class="admin-nav-btn active" data-section="overview">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
-                    <span>Overview</span>
-                </button>
-                <button class="admin-nav-btn" data-section="bookings">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"></path><rect x="4" y="6" width="16" height="14" rx="2"></rect><path d="M8 11h3v3H8z"></path><path d="M13 11h3M13 14h3"></path></svg>
-                    <span>Bookings</span>
-                </button>
-                <button class="admin-nav-btn" data-section="trips">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg>
-                    <span>Trips</span>
-                </button>
-                <button class="admin-nav-btn" data-section="boats">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 17c1.5 0 2.5-1 4-1s2.5 1 4 1 2.5-1 4-1 2.5 1 4 1"></path><path d="M4 16l1.5-4.5A2 2 0 0 1 7.4 10H18a2 2 0 0 1 1.8 1.2L21 16"></path><path d="M12 3v4M9 5h6"></path></svg>
-                    <span>Boats</span>
-                </button>
-                <button class="admin-nav-btn" data-section="operators">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c1.4-3.4 4-5 7-5s5.6 1.6 7 5"></path></svg>
-                    <span>Operators</span>
-                </button>
-                <button class="admin-nav-btn" data-section="customers">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3"></circle><circle cx="17" cy="10" r="2.4"></circle><path d="M3 19c1.2-3 3.4-4.5 6-4.5S13.8 16 15 19"></path><path d="M15.5 14.6c2.5.2 4.4 1.7 5.5 4.4"></path></svg>
-                    <span>Customers</span>
-                </button>
-                <button class="admin-nav-btn" data-section="revenue">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18"></path><path d="M16.5 7.5c0-1.7-2-2.5-4.5-2.5S7.5 5.8 7.5 7.5 9.5 10 12 10s4.5.8 4.5 3-2 2.5-4.5 2.5-4.5-.8-4.5-2.5"></path></svg>
-                    <span>Revenue</span>
-                </button>
-                <button class="admin-nav-btn" data-section="expenses">
-                    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 2h12a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z"></path><path d="M9 7h6M9 11h6M9 15h4"></path></svg>
-                    <span>Monthly Expenses</span>
-                </button>
+            <div class="side-top">
+                <a href="#overview" aria-label="Bahara dashboard, today"><img src="images/bahara-white.svg" alt="Bahara" width="1018" height="113"></a>
+                <button type="button" id="admin-menu" aria-expanded="false" aria-controls="admin-nav">Menu</button>
             </div>
 
-            <div class="admin-sidebar-footer">
-                <a href="/" target="_blank" rel="noopener">View Site</a>
-                <a href="#" id="logout-btn">Logout</a>
-            </div>
+            <nav id="admin-nav" aria-label="Dashboard">
+                <button type="button" class="admin-nav-btn" data-section="overview"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Today</span></button>
+                <button type="button" class="admin-nav-btn" data-section="bookings"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="5.5" width="16" height="14.5" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg><span>Bookings</span><b id="nav-waiting" title="Waiting for confirmation" hidden></b></button>
+                <button type="button" class="admin-nav-btn" data-section="trips"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg><span>Trips</span></button>
+                <button type="button" class="admin-nav-btn" data-section="boats"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 15h18l-2.2 4.5H5.5zM12 3v12M12 5l5.5 7H12"/></svg><span>Boats</span></button>
+                <button type="button" class="admin-nav-btn" data-section="operators"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.4-3.4 4-5 7-5s5.6 1.6 7 5"/></svg><span>Operators</span></button>
+                <button type="button" class="admin-nav-btn" data-section="customers"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="10" r="2.4"/><path d="M3 19c1.2-3 3.4-4.5 6-4.5s4.8 1.5 6 4.5M15.5 14.6c2.5.2 4.4 1.7 5.5 4.4"/></svg><span>Customers</span></button>
+                <button type="button" class="admin-nav-btn" data-section="revenue"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/></svg><span>Revenue</span></button>
+                <button type="button" class="admin-nav-btn" data-section="expenses"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg><span>Expenses</span></button>
+                <div class="side-end">
+                    <a href="index.html" target="_blank" rel="noopener">Open website</a>
+                    <a href="#" id="logout-btn">Log out</a>
+                </div>
+            </nav>
         </aside>
 
-        <!-- Main Content -->
         <main id="admin-content" class="admin-main">
-            <p style="text-align: center; padding: 50px;">Loading...</p>
+            <p class="quiet">Loading...</p>
         </main>
 
     </div>
 
-    <script type="module" src="admin.js?v=10"></script>
+    <div id="toasts" role="status" aria-live="polite"></div>
+
+    <script type="module" src="admin.js?v=11"></script>
 
 </body>
 
