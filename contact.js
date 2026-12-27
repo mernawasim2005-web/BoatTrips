@@ -2,7 +2,6 @@ const WHATSAPP_NUMBER = "201272735606";
 
 const contactForm = document.getElementById("contact-form");
 const contactName = document.getElementById("contact-name");
-const contactPhone = document.getElementById("contact-phone");
 const contactSubject = document.getElementById("contact-subject");
 const contactMessage = document.getElementById("contact-message");
 const contactStatus = document.getElementById("contact-status");
@@ -17,11 +16,11 @@ if (contactForm) {
         event.preventDefault();
 
         const name = contactName.value.trim();
-        const phone = contactPhone.value.trim();
         const message = contactMessage.value.trim();
 
-        if (!name || !phone || !message) {
-            setContactStatus("Please fill in your name, phone number and message.", "error");
+        if (!name || !message) {
+            setContactStatus(name ? "Write your message first, for example the trip, the date and how many guests." : "Enter your name so we know who to answer.", "error");
+            (name ? contactMessage : contactName).focus();
             return;
         }
 
@@ -30,13 +29,18 @@ if (contactForm) {
             `New ${subject.toLowerCase()} message from the website`,
             "",
             `Name: ${name}`,
-            `Phone: ${phone}`,
             "",
             message
         ].join("\n");
 
         setContactStatus("Opening WhatsApp with your message...", "success");
-        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`, "_blank");
+        const link = document.createElement("a");
+        link.href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = "WhatsApp did not open? Open it here.";
+        contactStatus.append(" ", link);
+        window.open(link.href, "_blank");
     });
 }
 

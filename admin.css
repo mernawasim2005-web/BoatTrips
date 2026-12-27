@@ -48,7 +48,7 @@ img{max-width:100%}
 .btn-danger:hover{background:var(--bad);border-color:var(--bad)}
 .link{min-height:32px;border:0;background:none;color:var(--teal);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
 .link:hover{color:var(--navy)}
-.quiet,.no-slots{padding:10px 0;color:var(--soft)}
+.quiet,.no-slots{max-width:70ch;padding:10px 0;color:var(--soft)}
 .tag{justify-self:start;display:inline-block;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
 .tag-confirmed{background:var(--ok-bg);color:var(--ok)}
 .tag-pending{background:var(--wait-bg);color:var(--wait)}
@@ -127,7 +127,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy);outline:1px sol
 .bk-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px;padding-top:18px;border-top:1px solid var(--line)}
 .bk-form label{display:grid;gap:5px}
 .bk-form-end{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
-.bk-form-end .btn-danger{margin-left:auto}
+.bk-form-end .btn-danger,.bk-form-end [data-act=cancel]{margin-left:auto}
+.bk-form-end [data-act=cancel]+.btn-danger{margin-left:0}
+/* Delete stands apart from the buttons used every day */
+.acts .btn-danger{position:relative;margin-left:26px}
+.acts .btn-danger::before{content:"";position:absolute;left:-18px;top:8px;bottom:8px;border-left:1px solid var(--line)}
 
 /* Calendar */
 .cal-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-bottom:16px}
@@ -187,8 +191,9 @@ button.cal-item:hover{outline:1px solid currentColor}
 .schedule-slot button{min-height:34px;padding:2px 14px;border:1px solid rgba(140,43,38,.5);border-radius:99px;background:none;color:var(--bad);font-size:14px}
 .schedule-slot button:hover{background:var(--bad);color:#fff}
 .slot-photo{width:60px;height:42px;object-fit:cover;border-radius:2px}
-.schedule-add-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
-.schedule-add-row :is(input,select){flex:1 1 180px;min-width:0}
+.schedule-add-row{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin-top:12px}
+.schedule-add-row label{flex:1 1 180px;min-width:0}
+.schedule-add-row :is(input,select){width:100%;min-width:0}
 .presets{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;font-size:14px}
 .quick-photo-btn{min-height:32px;padding:2px 13px;border:1px solid var(--line);border-radius:99px;background:none;font-size:13px}
 .quick-photo-btn:hover{border-color:var(--navy)}
@@ -258,7 +263,8 @@ td:last-child,thead th:last-child{padding-right:0}
   .bk-main .acts{grid-column:1/-1;justify-content:flex-start}
   .bk-panel{padding:16px}
   .bk-form{grid-template-columns:minmax(0,1fr)}
-  .bk-form-end .btn-danger{margin-left:0}
+  .bk-form-end :is(.btn-danger,[data-act=cancel]){margin-left:0}
+  .bk-form-end .btn-danger{margin-top:14px}
   .item{padding:14px}
   .item-photo{width:96px;height:72px}
   .item-side{text-align:left}
@@ -291,9 +297,12 @@ td:last-child,thead th:last-child{padding-right:0}
   .page-head .acts:has(>:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.page-head .acts .btn{white-space:normal;line-height:1.25}
   /* Twelve months: slide sideways instead of shrinking the figures */
   .columns{grid-auto-columns:minmax(52px,1fr);gap:6px;overflow-x:auto}
-  /* Each boat or trip: two buttons to a row, Delete never alone */
+  /* Each boat or trip: two buttons to a row, then Delete on its own below a line */
   .item .acts:has(>:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .item .acts:has(>:nth-child(4)) .btn{padding-inline:8px}
+  .item .acts:has(>:nth-child(4)) .btn:nth-child(3){grid-column:1/-1}
+  .item .acts:has(>:nth-child(4)) .btn-danger{grid-column:1/-1;margin:17px 0 0}
+  .item .acts:has(>:nth-child(4)) .btn-danger::before{left:0;right:0;top:-14px;bottom:auto;border:0;border-top:1px solid var(--line)}
   .wait-row .acts,.bk-main .acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
   :is(.wait-row,.bk-main) .acts .btn{padding-inline:8px}
   .bk-form-end{display:grid}

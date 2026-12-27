@@ -34,7 +34,7 @@ body:is(.home-page,.has-opener) .bar:not(.is-solid,.is-open) .lg-white{opacity:1
 .foot{background:var(--navy);color:#fff;padding:clamp(48px,7vw,88px) var(--pad) 28px}
 .foot-in{display:grid;grid-template-columns:2fr 1fr 1fr;gap:40px}
 .foot-lead img{width:250px;height:auto;margin-bottom:22px}.foot-lead p{max-width:32ch;color:#c9d8e0}
-.foot h3{font-size:15px;font-weight:500;margin-bottom:10px;color:var(--sand)}
+.foot h2{font-size:15px;font-weight:500;margin-bottom:10px;color:var(--sand)}
 .foot a{display:block;width:fit-content;padding:7px 0;color:#fff;text-decoration:none;font-size:15px}.foot a:hover{text-decoration:underline;text-underline-offset:4px}
 .foot-end{margin-top:48px;padding-top:22px;border-top:1px solid rgba(255,255,255,.2);font-size:14px;color:#c9d8e0}
 
@@ -162,7 +162,7 @@ a:hover .ph img,.trip-card:hover .ph img{scale:1.045}
 .why div{border-color:var(--line);padding-top:30px}
 .charter{padding:clamp(130px,17vw,270px) var(--pad)}
 .charter::after{background:linear-gradient(90deg,rgba(6,18,28,.86),rgba(6,18,28,.42))}
-.foot{padding-top:clamp(72px,9vw,130px)}.foot h3{font-weight:400;color:var(--sand)}.foot a{font-size:14px;color:rgba(255,255,255,.84)}
+.foot{padding-top:clamp(72px,9vw,130px)}.foot h2{font-weight:400;color:var(--sand)}.foot a{font-size:14px;color:rgba(255,255,255,.84)}
 
 /* style.css forces many of these properties, so this block has to as well. */
 /* ---------- Inner pages ---------- */
@@ -548,7 +548,7 @@ body .modern-fleet-card .fleet-image.drift img{height:118%!important;inset:0 0 a
 .why{gap:clamp(28px,5.55vw,100px)}.why div{padding-top:40px}.why h3{margin-bottom:18px}
 .charter.drift{clip-path:inset(0 calc((1 - var(--open,1))*var(--pad)*.5))}
 .charter p{margin:28px 0 44px}
-.foot{padding-top:clamp(72px,7.8vw,120px);padding-bottom:44px}.foot h3{margin-bottom:22px}.foot-end{margin-top:88px}
+.foot{padding-top:clamp(72px,7.8vw,120px);padding-bottom:44px}.foot h2{margin-bottom:22px}.foot-end{margin-top:88px}
 @media(min-width:901px){
   /* the intro starts where the photos start */
   .below .sec-head{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:0;padding:0}
@@ -565,7 +565,7 @@ body .modern-fleet-card .fleet-image.drift img{height:118%!important;inset:0 0 a
   .home-page .slide{flex-basis:74vw}
   .why{gap:36px}.why div{padding-top:32px}.why h3{margin-bottom:14px}
   .charter p{margin:22px 0 36px}
-  .foot-in{gap:48px}.foot h3{margin-bottom:14px}.foot-end{margin-top:60px}
+  .foot-in{gap:48px}.foot h2{margin-bottom:14px}.foot-end{margin-top:60px}
 }
 /* ---------- A trip, told like a case study ---------- */
 .trip-page .opener .pill{margin-top:36px}
@@ -666,7 +666,7 @@ body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open) .lg-navy{opacity:
   .boat-tab[aria-pressed=true]{border-color:var(--navy);background:var(--navy);color:#fff}.boat-tab[aria-pressed=true] span{color:rgba(255,255,255,.84)}
   .trip-page .boat-carousel-nav{display:none!important}
   .trip-page .trip-booking-layout{margin-top:72px!important;scroll-margin-top:24px}
-  .trip-page #booking-form{scroll-margin-top:24px}
+  .trip-page #booking-form{scroll-margin-top:48px}
   .trip-page .boat-thumbnails{display:none!important}
 }
 
@@ -696,7 +696,7 @@ body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open) .lg-navy{opacity:
   .bar-wa strong{font-weight:500}
   .bar-menu{min-width:48px;text-align:right}
   .foot{padding-top:56px}.foot-in{grid-template-columns:minmax(0,2fr) minmax(0,3fr)!important;gap:32px 20px}.foot-lead{grid-column:1/-1}
-  .foot h3{margin-bottom:4px}.foot-end{margin-top:32px}.foot-lead img{width:200px;margin-bottom:16px}
+  .foot h2{margin-bottom:4px}.foot-end{margin-top:32px}.foot-lead img{width:200px;margin-bottom:16px}
   .has-action-bar .foot{padding-bottom:104px}
 
   /* The next step, always under the thumb */
@@ -749,3 +749,78 @@ body.trip-page:not(:has(.opener)) .bar:not(.is-solid,.is-open) .lg-navy{opacity:
 @media(max-width:700px){.trip-page :is(.trip-date-slots,.calendar-weekdays){gap:3px!important}.trip-page .calendar-weekdays span{font-size:13px!important}}
 @media(max-width:700px){.hero-pause{min-width:48px;text-align:right}}
 @media(max-width:700px){.below li>div{padding-bottom:112px!important}}
+
+/* ==========================================================================
+   Legal pages, consent boxes and accessibility
+   ========================================================================== */
+.sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.skip-link{position:fixed;top:0;left:12px;z-index:100;padding:14px 20px;background:var(--navy);color:#fff;font-size:15px;translate:0 -110%}
+.skip-link:focus{translate:0 12px;outline:2px solid #fff;outline-offset:-5px}
+main:focus{outline:none}
+/* A keyboard user always sees where they are, on light and on dark. */
+body :is(a,button,input,select,textarea,summary):focus-visible{outline:2px solid var(--navy)!important;outline-offset:3px!important}
+body :is(.foot,.scene,.charter,.opener,.below,.boat-charter-banner,.action-bar .pill) :is(a,button):focus-visible,body:is(.home-page,.has-opener) .bar:not(.is-solid,.is-open) :is(a,button):focus-visible{outline-color:#fff!important}
+body.trip-page:not(:has(.opener)) .bar :is(a,button):focus-visible{outline-color:var(--navy)!important}
+
+.foot h2{line-height:1.6;letter-spacing:normal}
+.foot-legal{display:flex;flex-wrap:wrap;gap:4px 28px;margin-top:clamp(40px,5vw,72px)}
+.foot .foot-legal+.foot-end{margin-top:20px}
+.foot .foot-end a{display:inline;padding:0;font-size:inherit}
+
+.consent.consent{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:12px;margin:0;padding:8px 0;font-size:14px!important;font-weight:400!important;line-height:1.55;color:var(--navy)!important;cursor:pointer}
+body .consent input[type=checkbox]{flex:none;width:24px!important;height:24px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:var(--navy);cursor:pointer}
+.consent a,.booking-status a{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.trip-page #booking-form .consents{margin:8px 0 0!important}
+.form-note{font-size:14px;margin:8px 0 16px}
+.booking-status{font-size:15px;color:#a12b2b}.booking-status:empty{display:none}.booking-status.is-success{color:#1c6b45}
+[aria-invalid=true]{border-color:#a12b2b!important}
+
+.account-page :is(.account-subtitle,.account-panel-email,.account-meta-list span,.account-id-label,.account-trips-group,.account-trips-empty,.account-optional){color:#42535f}
+.account-page .account-inline-link{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+
+.contact-sub{margin-top:36px}
+.business{margin:0 0 8px}
+.business div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 20px;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.business dt{color:#42535f}.business dd{margin:0;font-weight:450;overflow-wrap:anywhere}.business a{color:var(--navy)}
+
+.legal{max-width:760px;margin:0 auto;padding:clamp(48px,7vw,110px) 24px clamp(64px,9vw,140px)}
+.legal h1{font-size:clamp(36px,5vw,60px);font-weight:200;margin-bottom:14px}
+.legal h2{font-size:clamp(22px,2.4vw,28px);font-weight:300;margin:44px 0 12px}
+.legal :is(p,li){font-size:16px;line-height:1.7;color:#2b3c48}
+.legal p{margin-bottom:14px}.legal ul{margin:0 0 14px;padding-inline-start:22px}.legal li{margin-bottom:8px}
+.legal a{color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.legal-date{font-size:14px!important}
+.legal table{width:100%;border-collapse:collapse;margin:8px 0 20px;font-size:15px}
+.legal :is(th,td){padding:12px 14px 12px 0;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+.legal th{font-weight:500}
+.legal-table{overflow-x:auto}
+.legal section[lang=ar]{margin-top:88px;padding-top:56px;border-top:1px solid var(--line);font-family:"Segoe UI",Tahoma,Arial,sans-serif}
+.legal section[lang=ar] h2{letter-spacing:normal;line-height:1.4;font-weight:400}
+.legal section[lang=ar] .ar-title{font-size:clamp(30px,4vw,46px);margin-top:0}
+.legal section[lang=ar] :is(th,td){padding:12px 0 12px 14px}
+@media(max-width:900px){.foot .foot-end a{display:inline-flex}.foot-legal{gap:0 24px}}
+
+/* ---------- Guidance: progress, limits, empty lists, line length ---------- */
+.book-steps{display:flex;gap:10px;margin:0 0 20px;padding:0;list-style:none;counter-reset:step}
+.book-steps li{flex:1;padding-top:10px;border-top:2px solid var(--line);color:#42535f;font-size:14px;counter-increment:step}
+.book-steps li::before{content:counter(step) ". "}
+.book-steps li[aria-current]{border-color:var(--navy);color:var(--navy);font-weight:500}
+.book-steps li.is-done{border-color:var(--teal);color:var(--navy)}.book-steps li.is-done::before{content:"\2713  "}
+.trip-page [aria-disabled=true]{opacity:.45;cursor:not-allowed!important}
+.trip-page .stepper button[aria-disabled=true]:hover{background:#fff;color:var(--navy)}
+.trip-page .calendar-wait{grid-column:1/-1;padding:24px 0}
+.trip-page #booking-form .booking-status{margin:8px 0 14px}
+.contact-status a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.account-form small{font-size:13px;font-weight:400;color:#42535f}
+.account-trips button.account-inline-link{min-height:44px}
+.notice{max-width:36em;margin:0 auto;padding:clamp(48px,8vw,110px) 24px;text-align:center;font-size:17px;line-height:1.6;color:var(--navy)}
+.notice :is(h1,strong){display:block;margin-bottom:10px;font-size:clamp(24px,2.6vw,34px);font-weight:300;line-height:1.25}
+.notice a:not(.pill){color:var(--navy);text-decoration:underline;text-underline-offset:3px}
+.notice .pill{margin-top:24px;cursor:pointer}
+.legal :is(p,ul,ol){max-width:36em}
+.form-note,.booking-account-hint,.booking-status,.contact-status,.consent span{max-width:32em}
+#booking-form{scroll-margin-top:96px}
+.trip-page #booking-form :is(.booking-account-hint,.booking-status,.form-note){max-width:32em!important}
+
+/* Tall crops: keep the rod in view, not only the sea beside it */
+img[src*="fishing_trip"] { object-position: 25% 50% !important; }

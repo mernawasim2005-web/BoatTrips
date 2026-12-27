@@ -3,6 +3,7 @@ from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { altFor } from "./js/photo-alt.js?v=1";
 
 const tripContainer = document.getElementById("trip-container");
 
@@ -67,9 +68,11 @@ function getTripMainImage(trip) {
 
 try {
     const snapshot = await getDocs(collection(db, "trips"));
+    // Offline, Firebase answers with an empty list instead of an error.
+    if (snapshot.empty && snapshot.metadata?.fromCache) throw new Error("offline");
 
     if (snapshot.empty) {
-        tripContainer.innerHTML = "<p>No trips available right now.</p>";
+        tripContainer.innerHTML = `<div class="notice"><p><strong>New trips are on the way.</strong> Nothing is listed right now, but we still run private trips. Tell us your date and group size and we will plan one with you.</p><a class="pill" href="contact.html?subject=booking">Plan a trip with us</a></div>`;
     } else {
         tripContainer.innerHTML = snapshot.docs.map((doc) => {
             const trip = doc.data();
@@ -85,7 +88,7 @@ try {
 
             return `
                 <a class="voyage" href="trips-details.html?id=${encodeURIComponent(doc.id)}">
-                    <span class="ph"><img src="${esc(best(tripImage))}" alt="" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 300vw, 66vw")}
+                    <span class="ph"><img src="${esc(best(tripImage))}" alt="${esc(altFor(tripImage))}" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 150vw, 66vw")}
                          onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
                     <span class="voyage-text">
                         <h2>${esc(trip.name)}</h2>
@@ -100,7 +103,7 @@ try {
     tripContainer.setAttribute("aria-busy", "false");
 } catch (error) {
     console.error("Error loading trips:", error);
-    tripContainer.innerHTML = "<p>Failed to load trips. Please try again later.</p>";
+    tripContainer.innerHTML = `<div class="notice"><p><strong>Our trips did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" onclick="location.reload()">Try again</button></div>`;
     tripContainer.classList.add("is-loaded");
     tripContainer.setAttribute("aria-busy", "false");
 }

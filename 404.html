@@ -14,8 +14,9 @@
     <script>if (!/\.github\.io$/.test(location.hostname)) document.querySelector("base").href = "/";</script>
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <style>@view-transition{navigation:auto}</style>
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=11">
+    <link rel="stylesheet" href="site.css?v=13">
     <style>
         .lost-page .opener { height: 100svh; }
         .lost-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
@@ -23,6 +24,8 @@
 </head>
 
 <body class="lost-page has-opener">
+
+    <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- Navigation -->
     <header class="bar">
@@ -41,8 +44,9 @@
     </header>
 
 
+    <main id="main" tabindex="-1">
     <section class="opener aside">
-        <img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1.webp 2085w" sizes="(max-width: 900px) 300vw, 100vw" alt="One of the boats cruising on turquoise water" fetchpriority="high" decoding="async">
+        <img src="photos/boat1.webp" srcset="photos/boat1-900.webp 900w, photos/boat1-mid.webp 2000w, photos/boat1.webp 3840w" sizes="(max-width: 900px) 150vw, 100vw" alt="One of the boats cruising on turquoise water" fetchpriority="high" decoding="async">
         <div class="opener-text">
             <h1>We can't find that page</h1>
             <p>The link may be old or mistyped. Our trips and boats are all still here.</p>
@@ -55,6 +59,8 @@
     </section>
 
 
+    </main>
+
     <!-- Footer -->
     <footer class="foot">
         <div class="foot-in">
@@ -63,23 +69,29 @@
                 <p>Boat trips, islands and snorkeling experiences in the Red Sea.</p>
             </div>
             <div>
-                <h3>Explore</h3>
+                <h2>Explore</h2>
                 <a href="trips.html">Our Trips</a>
                 <a href="fleet.html">Our Fleet</a>
                 <a href="account.html">My Account</a>
             </div>
             <div>
-                <h3>Contact</h3>
+                <h2>Contact</h2>
                 <a href="contact.html">Contact Us</a>
                 <a href="https://wa.me/201223595411" target="_blank" rel="noopener">Technical support: 0122&nbsp;359&nbsp;5411</a>
                 <a href="https://www.instagram.com/aquavidatrips" target="_blank" rel="noopener">Instagram</a>
                 <a href="https://www.facebook.com/share/1DG6cj3Z51/" target="_blank" rel="noopener">Facebook</a>
             </div>
         </div>
-        <p class="foot-end">&copy; Bahara. All rights reserved.</p>
+        <div class="foot-legal" role="navigation" aria-label="Legal">
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="terms.html">Terms and Conditions</a>
+            <a href="refunds.html">Refund Policy</a>
+            <a href="cookies.html">Cookie Policy</a>
+        </div>
+        <p class="foot-end">&copy; Bahara, Hurghada, Red Sea, Egypt. Bookings: <a href="tel:+201272735606">0127&nbsp;273&nbsp;5606</a></p>
     </footer>
 
-<script src="js/site.js?v=53" defer></script>
+<script src="js/site.js?v=54" defer></script>
     <script src="js/smooth.js?v=55" defer></script>
 
 </body>

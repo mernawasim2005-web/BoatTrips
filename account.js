@@ -7,10 +7,11 @@ import {
     sendPasswordResetEmail
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp, increment, collection, getDocs, query, where }
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, getDocs, query, where }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 
 import { auth, db } from "./firebase.js";
+import { consentRecord } from "./js/consent.js?v=1";
 
 // The owner account can reach the admin dashboard after signing in here.
 const OWNER_EMAIL = "boattrips.admin@gmail.com";
@@ -27,16 +28,17 @@ const statusEl = document.getElementById("account-status");
 const resetPasswordBtn = document.getElementById("reset-password-btn");
 const signoutBtn = document.getElementById("account-signout-btn");
 
+const WRONG_LOGIN = "This email and password do not match. Check both for typing mistakes, or tap Forgot password to set a new one.";
 const AUTH_ERRORS = {
-    "auth/invalid-credential": "Incorrect email or password.",
-    "auth/wrong-password": "Incorrect email or password.",
-    "auth/user-not-found": "Incorrect email or password.",
-    "auth/invalid-email": "Please enter a valid email address.",
-    "auth/email-already-in-use": "An account already exists with this email. Try signing in.",
-    "auth/weak-password": "Your password needs to be at least 6 characters.",
-    "auth/too-many-requests": "Too many attempts. Please try again in a few minutes.",
-    "auth/user-disabled": "This account has been disabled. Please contact us.",
-    "auth/network-request-failed": "Network problem. Please check your connection."
+    "auth/invalid-credential": WRONG_LOGIN,
+    "auth/wrong-password": WRONG_LOGIN,
+    "auth/user-not-found": WRONG_LOGIN,
+    "auth/invalid-email": "This email address is not complete. It should look like you@example.com.",
+    "auth/email-already-in-use": "This email already has an account. Enter its password to sign in, or tap Forgot password.",
+    "auth/weak-password": "This password is too short. Use at least 6 characters.",
+    "auth/too-many-requests": "Too many tries in a row. Wait a few minutes, or tap Forgot password to set a new one.",
+    "auth/user-disabled": "This account is switched off. Message us on WhatsApp, 0122 359 5411, and we will look into it.",
+    "auth/network-request-failed": "You seem to be offline. Check your internet connection, then try again."
 };
 
 function setStatus(message, type = "error") {
@@ -52,7 +54,7 @@ function setFormBusy(form, isBusy) {
     const button = form.querySelector("button[type='submit']");
     if (button) {
         button.disabled = isBusy;
-        button.textContent = isBusy ? "Please wait..." : button.dataset.label;
+        button.textContent = isBusy ? button.dataset.busy : button.dataset.label;
     }
     form.querySelectorAll("input").forEach((input) => {
         input.disabled = isBusy;
@@ -106,7 +108,6 @@ function renderSignedIn(user, profile, isAdmin) {
     document.getElementById("account-avatar").textContent = isOwner ? "O" : firstName.charAt(0).toUpperCase();
     document.getElementById("account-email").textContent = user.email || "";
     document.getElementById("account-member-since").textContent = formatDate(profile && profile.createdAt);
-    document.getElementById("account-login-count").textContent = profile && profile.loginCount ? profile.loginCount : 1;
     document.getElementById("account-last-login").textContent = formatDateTime(profile && profile.lastLoginAt);
     document.getElementById("account-uid").textContent = user.uid;
 
@@ -155,7 +156,7 @@ async function loadCustomerTrips(user) {
     const listEl = document.getElementById("account-trips-list");
     if (!listEl) return;
 
-    listEl.textContent = "Loading your trips...";
+    listEl.innerHTML = `<p class="account-trips-empty" role="status">Loading your trips...</p>`;
 
     const bookings = [];
 
@@ -166,12 +167,13 @@ async function loadCustomerTrips(user) {
         });
     } catch (error) {
         console.error("Error loading customer trips:", error);
-        listEl.textContent = "We could not load your trips right now. Please try again later or contact us.";
+        listEl.innerHTML = `<p class="account-trips-empty">Your trips did not load. Check your internet connection, then try again. Your bookings are safe.</p><button type="button" class="account-inline-link">Try again</button>`;
+        listEl.querySelector("button").addEventListener("click", () => loadCustomerTrips(user));
         return;
     }
 
     if (!bookings.length) {
-        listEl.innerHTML = `<p class="account-trips-empty">No bookings yet. <a href="trips.html">Find your trip</a> and it will show up here.</p>`;
+        listEl.innerHTML = `<p class="account-trips-empty">No trips yet. When you book while signed in, the trip shows here with its date, boat and whether we have confirmed it. <a href="trips.html">Find your trip</a>. Booked without signing in? That trip is not listed here, but it is still booked.</p>`;
         return;
     }
 
@@ -254,18 +256,15 @@ async function recordCustomerLogin(user) {
             await setDoc(profileRef, {
                 displayName: user.displayName || "",
                 email: user.email || "",
-                phone: "",
                 source: "website",
                 createdAt: serverTimestamp(),
-                lastLoginAt: serverTimestamp(),
-                loginCount: 1
+                lastLoginAt: serverTimestamp()
             });
             return;
         }
 
         await updateDoc(profileRef, {
-            lastLoginAt: serverTimestamp(),
-            loginCount: increment(1)
+            lastLoginAt: serverTimestamp()
         });
     } catch (error) {
         console.warn("Login activity could not be saved:", error);
@@ -278,6 +277,7 @@ tabs.addEventListener("click", (e) => {
 
     tabs.querySelectorAll(".account-tab").forEach((button) => {
         button.classList.toggle("is-active", button === tab);
+        button.setAttribute("aria-pressed", String(button === tab));
     });
 
     showPanel(tab.dataset.tab);
@@ -288,6 +288,7 @@ signinForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     clearStatus();
     setFormBusy(signinForm, true);
+    let failed = "";
 
     try {
         const credential = await signInWithEmailAndPassword(
@@ -301,9 +302,11 @@ signinForm.addEventListener("submit", async (e) => {
         signinForm.reset();
     } catch (error) {
         console.error("Sign in error:", error);
-        setStatus(AUTH_ERRORS[error.code] || "We could not sign you in. Please try again.");
+        failed = error.code || "unknown";
+        setStatus(AUTH_ERRORS[error.code] || "Signing in did not work. Check your internet connection, then try again.");
     } finally {
         setFormBusy(signinForm, false);
+        if (failed) document.getElementById(failed === "auth/invalid-email" ? "signin-email" : "signin-password").focus();
     }
 });
 
@@ -313,12 +316,12 @@ signupForm.addEventListener("submit", async (e) => {
 
     const name = document.getElementById("signup-name").value.trim();
     const email = document.getElementById("signup-email").value.trim();
-    const phone = document.getElementById("signup-phone").value.trim();
     const password = document.getElementById("signup-password").value;
     const confirmPassword = document.getElementById("signup-confirm").value;
 
     if (password !== confirmPassword) {
-        setStatus("The two passwords do not match.");
+        setStatus("The two passwords are different. Type the same one in both boxes.");
+        document.getElementById("signup-confirm").focus();
         return;
     }
 
@@ -331,11 +334,10 @@ signupForm.addEventListener("submit", async (e) => {
         await setDoc(doc(db, "customers", credential.user.uid), {
             displayName: name,
             email,
-            phone,
             source: "website",
             createdAt: serverTimestamp(),
             lastLoginAt: null,
-            loginCount: 0
+            consent: consentRecord()
         });
 
         setStatus("Your account is ready.", "success");
@@ -344,12 +346,15 @@ signupForm.addEventListener("submit", async (e) => {
         console.error("Sign up error:", error);
 
         if (error.code === "auth/email-already-in-use") {
-            setStatus(AUTH_ERRORS[error.code]);
+            // Switching tabs clears the message, so it is written afterwards.
             tabs.querySelector('[data-tab="signin"]').click();
+            document.getElementById("signin-email").value = email;
+            setStatus(AUTH_ERRORS[error.code]);
+            document.getElementById("signin-password").focus();
             return;
         }
 
-        setStatus(AUTH_ERRORS[error.code] || "We could not create your account. Please try again.");
+        setStatus(AUTH_ERRORS[error.code] || "Your account was not created. Check your internet connection, then try again.");
     } finally {
         setFormBusy(signupForm, false);
     }
@@ -360,20 +365,23 @@ resetPasswordBtn.addEventListener("click", async () => {
     clearStatus();
 
     if (!email) {
-        setStatus("Enter your email address first, then tap Forgot password.");
+        setStatus("Enter your email address above, then tap Forgot password again. We will send you a link.");
+        document.getElementById("signin-email").focus();
         return;
     }
 
     resetPasswordBtn.disabled = true;
+    resetPasswordBtn.textContent = "Sending the link...";
 
     try {
         await sendPasswordResetEmail(auth, email);
-        setStatus("Password reset link sent to your email.", "success");
+        setStatus(`We sent a link to ${email}. Open it to set a new password. If it is not there in a few minutes, check your spam folder.`, "success");
     } catch (error) {
         console.error("Password reset error:", error);
-        setStatus(AUTH_ERRORS[error.code] || "We could not send the reset email. Please try again.");
+        setStatus(AUTH_ERRORS[error.code] || "The email was not sent. Check your internet connection, then try again.");
     } finally {
         resetPasswordBtn.disabled = false;
+        resetPasswordBtn.textContent = "Forgot password?";
     }
 });
 
@@ -388,7 +396,7 @@ signoutBtn.addEventListener("click", async () => {
         setStatus("You are signed out.", "success");
     } catch (error) {
         console.error("Sign out error:", error);
-        setStatus("We could not sign you out. Please try again.");
+        setStatus("You are still signed in. Check your internet connection, then try again.");
     }
 });
 

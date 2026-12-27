@@ -2,6 +2,7 @@ import { doc, getDoc, collection, getDocs }
     from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
 import { db } from "./firebase.js";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
+import { altFor } from "./js/photo-alt.js?v=1";
 
 const root = document.getElementById("boat-detail-root");
 
@@ -39,7 +40,7 @@ function facilityNames(value) {
 
 async function loadBoatDetails() {
     if (!boatId) {
-        renderNotFound("No boat selected. Please choose a boat from our fleet.");
+        renderNotFound("Choose a boat first", "This link does not say which boat to open. All our boats are on one page.");
         return;
     }
 
@@ -47,7 +48,7 @@ async function loadBoatDetails() {
         const boatDocSnap = await getDoc(doc(db, "boats", boatId));
 
         if (!boatDocSnap.exists()) {
-            renderNotFound("The requested boat could not be found or may have been updated.");
+            renderNotFound("This boat is no longer listed", "It may have been renamed or removed. All our boats are on one page.");
             return;
         }
 
@@ -68,17 +69,17 @@ async function loadBoatDetails() {
 
     } catch (err) {
         console.error("Error loading boat details:", err);
-        renderNotFound("Unable to load boat details right now. Please try again later.");
+        renderNotFound("This boat did not load", "Check your internet connection, then try again.", true);
     }
 }
 
-function renderNotFound(message) {
+function renderNotFound(title, message, canRetry = false) {
     root.innerHTML = `
         <div class="boat-detail-error">
             <span class="boat-error-icon" aria-hidden="true">⛵</span>
-            <h2>Boat Not Found</h2>
+            <h2>${escapeHtml(title)}</h2>
             <p>${escapeHtml(message)}</p>
-            <a href="fleet.html" class="book-btn">Back to Our Fleet</a>
+            ${canRetry ? `<button type="button" class="book-btn" onclick="location.reload()">Try again</button>` : `<a href="fleet.html" class="book-btn">See all boats</a>`}
         </div>
     `;
 }
@@ -96,7 +97,7 @@ function renderBoat(id, boat, trips) {
         images = ["images/boat1.jpeg"];
     }
 
-    const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 300vw, 64vw") }));
+    const photos = images.map((i) => ({ src: best(i), set: responsiveAttrs(i, "(max-width: 900px) 150vw, 64vw") }));
 
     // Only what is recorded for this boat. Nothing is shown when nothing is known.
     const facilities = facilityNames(boat.facilities);
@@ -146,19 +147,19 @@ function renderBoat(id, boat, trips) {
                 <!-- Gallery Left -->
                 <div class="boat-gallery-block">
                     <div class="boat-main-image-wrap">
-                        <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name)}" class="boat-main-image" fetchpriority="high">
+                        <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name || "Boat")}, photo 1 of ${images.length}" class="boat-main-image" fetchpriority="high">
                         <span class="boat-status-tag ${statusClass}">${escapeHtml(statusLabel)}</span>
                         ${images.length > 1 ? `
-                            <button id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
-                            <button id="boat-gallery-next" class="gallery-nav-btn next" aria-label="Next image">&rarr;</button>
+                            <button type="button" id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
+                            <button type="button" id="boat-gallery-next" class="gallery-nav-btn next" aria-label="Next image">&rarr;</button>
                         ` : ""}
                     </div>
 
                     ${images.length > 1 ? `
-                        <div class="boat-thumbs-row" id="boat-thumbs-row" role="tablist" aria-label="Boat photos">
+                        <div class="boat-thumbs-row" id="boat-thumbs-row" role="group" aria-label="Boat photos">
                             ${images.map((img, idx) => `
-                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Photo ${idx + 1}">
-                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="${escapeHtml(boat.name)} thumbnail ${idx + 1}" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
+                                <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Show photo ${idx + 1} of ${images.length}" aria-pressed="${idx === 0}">
+                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
                                 </button>
                             `).join("")}
                         </div>
@@ -213,7 +214,7 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>
 
-            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 300vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
+            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 150vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
             ${facilities.length ? `<section class="boat-facilities-section">
                 <div class="section-header-compact">
@@ -238,10 +239,10 @@ function renderBoat(id, boat, trips) {
                     const pic = t.background || t.gallery?.[0]?.image || mine?.images?.[0] || images[0];
                     const facts = [t.duration, mine?.price ? `${Number(mine.price).toLocaleString("en")} EGP per boat` : ""].filter(Boolean).join(", ");
                     if (relevantTrips.length === 1) return `<a class="voyage" href="trips-details.html?id=${encodeURIComponent(t.id)}">
-                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 300vw, 66vw")} alt="" loading="lazy" decoding="async"></span>
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 900px) 150vw, 66vw")} alt="${escapeHtml(altFor(pic))}" loading="lazy" decoding="async"></span>
                         <span class="voyage-text"><h3>${escapeHtml(t.name)}</h3><span class="fact">${escapeHtml(facts)}</span><span class="pill">View trip</span></span></a>`;
                     return `<li class="slide"><a href="trips-details.html?id=${encodeURIComponent(t.id)}">
-                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 300vw, 1100px")} alt="" loading="lazy" decoding="async"></span>
+                        <span class="ph"><img src="${escapeHtml(best(pic))}"${responsiveAttrs(pic, "(max-width: 700px) 150vw, 1100px")} alt="${escapeHtml(altFor(pic))}" loading="lazy" decoding="async"></span>
                         <h3>${escapeHtml(t.name)}</h3><p>${escapeHtml(facts)}</p><span class="pill">View trip</span></a></li>`;
                 }).join("")}${relevantTrips.length > 1 ? "</ul>" : ""}
             </section>` : ""}
@@ -273,6 +274,7 @@ function renderBoat(id, boat, trips) {
 
         if (mainImg) {
             mainImg.style.opacity = 0;
+            mainImg.alt = `${boat.name || "Boat"}, photo ${activeIndex + 1} of ${images.length}`;
             const show = () => {
                 const set = photos[activeIndex].set.match(/srcset="([^"]+)"/);
                 if (set) mainImg.srcset = set[1]; else mainImg.removeAttribute("srcset");
@@ -285,6 +287,7 @@ function renderBoat(id, boat, trips) {
 
         thumbButtons.forEach((btn, idx) => {
             btn.classList.toggle("active", idx === activeIndex);
+            btn.setAttribute("aria-pressed", String(idx === activeIndex));
         });
     }
 

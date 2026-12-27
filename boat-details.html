@@ -18,11 +18,14 @@
 
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" href="favicon.svg">
+    <style>@view-transition{navigation:auto}</style>
     <link rel="stylesheet" href="style.css?v=50">
-    <link rel="stylesheet" href="site.css?v=11">
+    <link rel="stylesheet" href="site.css?v=13">
 </head>
 
 <body class="boat-detail-page">
+
+    <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- Navigation -->
     <header class="bar">
@@ -41,11 +44,13 @@
     </header>
 
     <!-- Main Boat Detail Container -->
-    <main id="boat-detail-root" class="boat-detail-wrapper" aria-live="polite">
+    <main id="main" tabindex="-1">
+    <div id="boat-detail-root" class="boat-detail-wrapper">
         <div class="boat-detail-loading">
             <div class="boat-spinner" aria-hidden="true"></div>
             <p>Loading boat details...</p>
         </div>
+    </div>
     </main>
 
     <!-- Site Footer -->
@@ -56,26 +61,32 @@
                 <p>Boat trips, islands and snorkeling experiences in the Red Sea.</p>
             </div>
             <div>
-                <h3>Explore</h3>
+                <h2>Explore</h2>
                 <a href="trips.html">Our Trips</a>
                 <a href="fleet.html">Our Fleet</a>
                 <a href="account.html">My Account</a>
             </div>
             <div>
-                <h3>Contact</h3>
+                <h2>Contact</h2>
                 <a href="contact.html">Contact Us</a>
                 <a href="https://wa.me/201223595411" target="_blank" rel="noopener">Technical support: 0122&nbsp;359&nbsp;5411</a>
                 <a href="https://www.instagram.com/aquavidatrips" target="_blank" rel="noopener">Instagram</a>
                 <a href="https://www.facebook.com/share/1DG6cj3Z51/" target="_blank" rel="noopener">Facebook</a>
             </div>
         </div>
-        <p class="foot-end">&copy; Bahara. All rights reserved.</p>
+        <div class="foot-legal" role="navigation" aria-label="Legal">
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="terms.html">Terms and Conditions</a>
+            <a href="refunds.html">Refund Policy</a>
+            <a href="cookies.html">Cookie Policy</a>
+        </div>
+        <p class="foot-end">&copy; Bahara, Hurghada, Red Sea, Egypt. Bookings: <a href="tel:+201272735606">0127&nbsp;273&nbsp;5606</a></p>
     </footer>
 
-    <script type="module" src="boat-details.js?v=58"></script>
-<script src="js/site.js?v=53" defer></script>
+    <script type="module" src="boat-details.js?v=60"></script>
+<script src="js/site.js?v=54" defer></script>
     <script src="js/smooth.js?v=55" defer></script>
-    <script src="js/touch.js?v=4" defer></script>
+    <script src="js/touch.js?v=5" defer></script>
 
 </body>
 

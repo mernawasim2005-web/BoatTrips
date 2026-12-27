@@ -62,6 +62,8 @@
 
     var bar = document.createElement("div");
     bar.className = "action-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Next step");
     bar.innerHTML = '<p><strong></strong><span></span></p><a class="pill"></a>';
     document.body.append(bar);
     document.body.classList.add("has-action-bar");

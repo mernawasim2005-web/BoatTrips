@@ -32,6 +32,8 @@ function normalizeImage(path) {
 
 try {
     const snapshot = await getDocs(collection(db, "boats"));
+    // Offline, Firebase answers with an empty list instead of an error.
+    if (snapshot.empty && snapshot.metadata?.fromCache) throw new Error("offline");
 
     const activeBoats = [];
     snapshot.forEach((docSnap) => {
@@ -46,8 +48,9 @@ try {
 
     if (activeBoats.length === 0) {
         fleetContainer.innerHTML = `
-            <div class="fleet-empty-state">
-                <p>No boats are currently available to show. Please check back soon or contact technical support.</p>
+            <div class="notice">
+                <p><strong>Our boats are all out of the water for now.</strong> Tell us your date and group size and we will let you know which boat will be ready.</p>
+                <a class="pill" href="contact.html?subject=availability">Ask about a boat</a>
             </div>
         `;
     } else {
@@ -62,7 +65,7 @@ try {
             }
 
             const imagesHTML = images.map((img, i) => `
-                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 300vw, 48vw")} alt="${escapeHtml(boat.name)}" loading="lazy" decoding="async"
+                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 150vw, 48vw")} alt="${escapeHtml(boat.name || "Boat")}, photo ${i + 1} of ${images.length}" loading="lazy" decoding="async"
                      class="fleet-slide ${i === 0 ? "active" : ""}" 
                      data-boat="${boatIndex}" data-index="${i}"
                      onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg';">
@@ -87,13 +90,13 @@ try {
                     <div class="fleet-image">
                         ${imagesHTML}
                         ${images.length > 1 ? `
-                            <button class="fleet-nav fleet-prev" data-boat="${boatIndex}" aria-label="Previous photo">&larr;</button>
-                            <button class="fleet-nav fleet-next" data-boat="${boatIndex}" aria-label="Next photo">&rarr;</button>
+                            <button type="button" class="fleet-nav fleet-prev" data-boat="${boatIndex}" aria-label="Previous photo of ${escapeHtml(boat.name || "this boat")}">&larr;</button>
+                            <button type="button" class="fleet-nav fleet-next" data-boat="${boatIndex}" aria-label="Next photo of ${escapeHtml(boat.name || "this boat")}">&rarr;</button>
                             <div class="fleet-slide-indicator">
                                 <span class="active-slide-num">1</span> / ${images.length}
                             </div>
                         ` : ""}
-                        <span class="fleet-status-badge">Available for Charter</span>
+                        <span class="fleet-status-badge">${boat.status === "maintenance" ? "In maintenance" : "Available for Charter"}</span>
                     </div>
 
                     <div class="fleet-card-body">
@@ -110,7 +113,7 @@ try {
 
                         ${standaloneBoatsPage ? "" : `<div class="fleet-card-actions">
                             <a href="boat-details.html?id=${boat.id}" class="book-btn fleet-view-btn">
-                                View boat
+                                View boat<span class="sr-only"> ${escapeHtml(boat.name || "")}</span>
                             </a>
                         </div>`}
                     </div>
@@ -151,7 +154,7 @@ try {
 
 } catch (error) {
     console.error("Error loading fleet:", error);
-    fleetContainer.innerHTML = "<p class='fleet-error'>Failed to load our fleet. Please try again later.</p>";
+    fleetContainer.innerHTML = `<div class="notice"><p><strong>Our boats did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" onclick="location.reload()">Try again</button></div>`;
     fleetContainer.classList.add("is-loaded");
     fleetContainer.setAttribute("aria-busy", "false");
 }

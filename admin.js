@@ -337,6 +337,43 @@ function notify(message, tone = "error") {
     setTimeout(() => toast.remove(), 6000);
 }
 
+const LOAD_FAILED = (what) => `${what} did not load. Check your internet connection, then refresh the page.`;
+const SAVE_FAILED = "Not saved. Check your internet connection and press the button again. What you typed is still here.";
+
+// Shows that a button is working and stops a second press. Returns the undo.
+function busy(button, label) {
+    if (!button) return () => {};
+    const before = button.textContent;
+    button.disabled = true;
+    button.textContent = label;
+    return () => {
+        button.disabled = false;
+        button.textContent = before;
+    };
+}
+
+// A message about one field: say it, then put the cursor there.
+function askFor(fieldId, message) {
+    notify(message);
+    document.getElementById(fieldId)?.focus();
+}
+
+// Edit forms open above the list. Closing one goes back to the row you came from.
+let listPlace = 0;
+
+function openForm(container) {
+    container.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function rememberPlace(container) {
+    listPlace = Math.max(0, window.scrollY - container.offsetHeight);
+}
+
+function closeForm(container) {
+    container.innerHTML = "";
+    window.scrollTo({ top: listPlace, behavior: "instant" });
+}
+
 /* ---------------- BOOKING HELPERS ---------------- */
 
 const STATUS_LABELS = { pending: "Waiting", confirmed: "Confirmed", cancelled: "Cancelled" };
@@ -612,7 +649,7 @@ function departures(active) {
     active.filter((booking) => bookingDay(booking) >= from && bookingDay(booking) <= to)
         .sort(byTripDay)
         .forEach((booking) => (days[bookingDay(booking)] ||= []).push(booking));
-    if (!Object.keys(days).length) return `<p class="quiet">No trips in the next two weeks.</p>`;
+    if (!Object.keys(days).length) return `<p class="quiet">No trips in the next two weeks. Confirmed bookings show here by day, with the boat and captain.</p>`;
 
     return Object.entries(days).map(([day, bookings]) => `
         <div class="day">
@@ -792,7 +829,7 @@ function paintBookings() {
     const bookings = filteredBookings();
     container.innerHTML = `
         ${activeBookingFlag ? `<p class="flag-note">Showing: ${BOOKING_FLAGS[activeBookingFlag]} <button type="button" class="link" data-act="view" data-view="all">Show all bookings</button></p>` : ""}
-        ${bookings.length ? bookings.map(bookingRow).join("") : `<p class="quiet">No bookings here.</p>`}
+        ${bookings.length ? bookings.map(bookingRow).join("") : `<p class="quiet">${emptyBookings()}</p>`}
     `;
 }
 
@@ -863,6 +900,12 @@ function bookingPanel(booking) {
     `;
 }
 
+function emptyBookings() {
+    if (!(store.bookings || []).length) return "No bookings yet. When a guest sends a request on the website it appears here by itself, waiting for you to confirm it.";
+    if (activeBookingView === "waiting") return "Nothing is waiting. New requests from the website appear here for you to confirm.";
+    return "No bookings match. Try another tab above, or clear the search and filters.";
+}
+
 function buildBookingSourceOptions(booking, operators) {
     const currentValue = getBookingSourceSelectValue(booking);
     const options = [`<option value="${BOOKING_SOURCE_AQUAVIDA}">Bahara website</option>`];
@@ -907,17 +950,17 @@ async function releaseSlot(booking) {
 
 // Runs a change, reports the result and keeps the button from being pressed twice.
 async function runChange(button, success, change) {
-    if (button) button.disabled = true;
+    const release = busy(button, "Working...");
     try {
         await change();
         notify(success, "ok");
         return true;
     } catch (error) {
         console.error("Booking change failed:", error);
-        notify("That did not save. Check your connection and try again.");
+        notify("Nothing was changed. Check your internet connection and press the button again.");
         return false;
     } finally {
-        if (button) button.disabled = false;
+        release();
     }
 }
 
@@ -1244,7 +1287,7 @@ async function loadCustomersList() {
         console.error("Error loading customers:", error);
         const summaryGrid = document.getElementById("customer-summary-grid");
         if (summaryGrid) summaryGrid.innerHTML = "";
-        listContainer.innerHTML = "<p>Failed to load customers. Publish Firestore rules for the customers collection to enable this list.</p>";
+        listContainer.innerHTML = `<p class="quiet">${error.code === "permission-denied" ? "The database does not allow this list yet. Publish the Firestore rules for the customers collection, then refresh the page." : LOAD_FAILED("Customers")}</p>`;
     }
 }
 
@@ -1283,7 +1326,7 @@ function renderCustomersList() {
         .sort((a, b) => joined(b) - joined(a));
 
     if (!customers.length) {
-        listContainer.innerHTML = `<p class="quiet">${allCustomers.length ? "No customers match your search." : "No customer accounts yet."}</p>`;
+        listContainer.innerHTML = `<p class="quiet">${allCustomers.length ? "No customers match. Try part of a name, email or phone number." : "No customer accounts yet. Guests appear here when they create an account on the website. Guests who book without one are on the Bookings page."}</p>`;
         return;
     }
 
@@ -1335,7 +1378,7 @@ async function loadOperatorsList() {
         loadOperatorPerformanceChart(operators);
 
         if (!operators.length) {
-            listContainer.innerHTML = "<p>No operators yet. Add one above.</p>";
+            listContainer.innerHTML = `<p class="quiet">No operators yet. Operators are partners who send you bookings. Press Add operator, then choose them under "Came from" on a booking to see what each one brings in.</p>`;
             return;
         }
 
@@ -1367,7 +1410,7 @@ async function loadOperatorsList() {
             button.addEventListener("click", () => editOperator(button.dataset.id));
         });
         document.querySelectorAll(".delete-operator-btn").forEach((button) => {
-            button.addEventListener("click", () => deleteOperator(button.dataset.id));
+            button.addEventListener("click", () => deleteOperator(button.dataset.id, button));
         });
     } catch (error) {
         console.error("Error loading operators:", error);
@@ -1437,12 +1480,13 @@ async function loadOperatorPerformanceChart(operators) {
         renderPerformanceChart(container, performanceStats, 7, "Operator");
     } catch (error) {
         console.error("Error loading operator performance:", error);
-        container.innerHTML = "<p>Failed to load operator performance.</p>";
+        container.innerHTML = `<p class="quiet">${LOAD_FAILED("Operator results")}</p>`;
     }
 }
 
 function showOperatorForm(operator = null) {
     const formContainer = document.getElementById("operator-form-container");
+    rememberPlace(formContainer);
     const details = operator?.details ?? defaultOperatorDetails;
     const status = getOperatorStatus(operator?.status);
     formContainer.innerHTML = `
@@ -1468,11 +1512,11 @@ function showOperatorForm(operator = null) {
     `;
 
     document.getElementById("cancel-operator-form-btn").addEventListener("click", () => {
-        formContainer.innerHTML = "";
+        closeForm(formContainer);
         editingOperatorId = null;
     });
     document.getElementById("operator-form").addEventListener("submit", handleOperatorFormSubmit);
-    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    openForm(formContainer);
 }
 
 async function handleOperatorFormSubmit(event) {
@@ -1487,8 +1531,12 @@ async function handleOperatorFormSubmit(event) {
         updatedAt: new Date().toISOString()
     };
 
-    if (!operator.name) return;
+    if (!operator.name) {
+        askFor("operator-name", "Enter the operator's name.");
+        return;
+    }
 
+    const release = busy(event.target.querySelector("[type=submit]"), "Saving...");
     try {
         if (editingOperatorId) {
             await updateDoc(doc(db, "operators", editingOperatorId), operator);
@@ -1496,11 +1544,13 @@ async function handleOperatorFormSubmit(event) {
             await addDoc(collection(db, "operators"), { ...operator, createdAt: new Date().toISOString() });
         }
         editingOperatorId = null;
-        document.getElementById("operator-form-container").innerHTML = "";
+        closeForm(document.getElementById("operator-form-container"));
+        notify("Operator saved.", "ok");
         loadOperatorsList();
     } catch (error) {
         console.error("Error saving operator:", error);
-        notify("Could not save the operator.");
+        notify(SAVE_FAILED);
+        release();
     }
 }
 
@@ -1513,20 +1563,19 @@ async function editOperator(operatorId) {
         showOperatorForm(operatorDoc.data());
     } catch (error) {
         console.error("Error loading operator:", error);
-        notify("Could not load the operator.");
+        notify(LOAD_FAILED("The operator"));
     }
 }
 
-async function deleteOperator(operatorId) {
-    if (!confirm("Delete this operator?")) return;
+function nameOf(list, id, fallback) {
+    return store[list].find((item) => item.id === id)?.name || fallback;
+}
 
-    try {
-        await deleteDoc(doc(db, "operators", operatorId));
-        loadOperatorsList();
-    } catch (error) {
-        console.error("Error deleting operator:", error);
-        notify("Could not delete the operator.");
-    }
+async function deleteOperator(operatorId, button) {
+    if (!confirm(`Delete the operator "${nameOf("operators", operatorId, "without a name")}"? Their bookings stay. To pause them instead, edit them and set the status to Inactive. Deleting cannot be undone.`)) return;
+
+    const deleted = await runChange(button, "Operator deleted.", () => deleteDoc(doc(db, "operators", operatorId)));
+    if (deleted) loadOperatorsList();
 }
 
 function renderRevenueSection() {
@@ -1554,7 +1603,7 @@ async function loadTripsList() {
         const snapshot = await getDocs(collection(db, "trips"));
 
         if (snapshot.empty) {
-            listContainer.innerHTML = `<p class="quiet">No trips yet. Add your first one.</p>`;
+            listContainer.innerHTML = `<p class="quiet">No trips yet. Press Add trip, then give it a boat and a price: guests can only book a trip that has a price.</p>`;
             return;
         }
 
@@ -1583,10 +1632,10 @@ async function loadTripsList() {
 
         document.querySelectorAll(".details-trip-btn").forEach((btn) => btn.addEventListener("click", () => showTripDetails(btn.dataset.id)));
         document.querySelectorAll(".edit-trip-btn").forEach((btn) => btn.addEventListener("click", () => editTrip(btn.dataset.id)));
-        document.querySelectorAll(".delete-trip-btn").forEach((btn) => btn.addEventListener("click", () => deleteTrip(btn.dataset.id)));
+        document.querySelectorAll(".delete-trip-btn").forEach((btn) => btn.addEventListener("click", () => deleteTrip(btn.dataset.id, btn)));
     } catch (error) {
         console.error("Error loading trips:", error);
-        listContainer.innerHTML = `<p class="quiet">Trips could not be loaded. Refresh the page to try again.</p>`;
+        listContainer.innerHTML = `<p class="quiet">${LOAD_FAILED("Trips")}</p>`;
     }
 }
 
@@ -1605,6 +1654,7 @@ async function showTripDetails(tripId) {
     const detailsContainer = document.getElementById("admin-trip-details");
     if (!detailsContainer) return;
 
+    rememberPlace(detailsContainer);
     detailsContainer.innerHTML = `<section class="panel">Loading trip details...</section>`;
 
     try {
@@ -1654,17 +1704,18 @@ async function showTripDetails(tripId) {
         `;
 
         detailsContainer.querySelector(".close-trip-details").addEventListener("click", () => {
-            detailsContainer.innerHTML = "";
+            closeForm(detailsContainer);
         });
         detailsContainer.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (error) {
         console.error("Error loading trip details:", error);
-        detailsContainer.innerHTML = "<p>Failed to load trip details.</p>";
+        detailsContainer.innerHTML = `<p class="quiet">${LOAD_FAILED("This trip")}</p>`;
     }
 }
 
 async function showTripForm(trip = null) {
     const formContainer = document.getElementById("trip-form-container");
+    rememberPlace(formContainer);
 
        currentSchedule = trip?.schedule ? [...trip.schedule] : [];
     currentAddons = trip?.addons ? [...trip.addons] : [];
@@ -1692,11 +1743,11 @@ async function showTripForm(trip = null) {
                 <div id="boat-options-list"></div>
 
                 <div class="schedule-add-row">
-                    <select id="new-boatoption-select">
-                        <option value="">Select Boat</option>
-                    </select>
-                    <input type="number" id="new-boatoption-price" placeholder="Price per boat (EGP)">
-                    <input type="number" id="new-boatoption-capacity" placeholder="Capacity">
+                    <label>Boat <select id="new-boatoption-select">
+                        <option value="">Choose a boat</option>
+                    </select></label>
+                    <label>Price per boat (EGP) <input type="number" min="0" id="new-boatoption-price"></label>
+                    <label>Guests it takes <input type="number" min="1" id="new-boatoption-capacity"></label>
                     <button type="button" id="add-boatoption-btn" class="btn">Add</button>
                 </div>
             </div>
@@ -1706,8 +1757,8 @@ async function showTripForm(trip = null) {
                 <div id="trip-gallery-list"></div>
 
                 <div class="schedule-add-row">
-                    <input type="text" id="new-gallery-image" placeholder="images/trip-photo1.jpg">
-                    <input type="text" id="new-gallery-caption" placeholder="Write description for this photo">
+                    <label>Photo file <input type="text" id="new-gallery-image" placeholder="images/diving.jpeg"></label>
+                    <label>Caption <input type="text" id="new-gallery-caption"></label>
                     <button type="button" id="add-gallery-image-btn" class="btn">Add</button>
                 </div>
             </div>
@@ -1717,16 +1768,16 @@ async function showTripForm(trip = null) {
                 <div id="addons-list"></div>
 
                                <div class="schedule-add-row">
-                    <input type="text" id="new-addon-name" placeholder="Addon name (e.g. Diving)">
-                    <select id="new-addon-type">
-                        <option value="per_person">Per Person</option>
-                        <option value="per_boat">Per Boat</option>
-                    </select>
-                    <input type="number" id="new-addon-price" placeholder="Price (EGP)">
+                    <label>Add-on name <input type="text" id="new-addon-name" placeholder="e.g. Diving"></label>
+                    <label>Charged <select id="new-addon-type">
+                        <option value="per_person">Per person</option>
+                        <option value="per_boat">Per boat</option>
+                    </select></label>
+                    <label>Price (EGP) <input type="number" min="0" id="new-addon-price"></label>
                 </div>
                 <div class="schedule-add-row">
-                    <input type="text" id="new-addon-image" placeholder="images/diving.jpeg">
-                    <input type="text" id="new-addon-description" placeholder="Short description of this activity">
+                    <label>Photo file (optional) <input type="text" id="new-addon-image" placeholder="images/diving.jpeg"></label>
+                    <label>Short description (optional) <input type="text" id="new-addon-description"></label>
                     <button type="button" id="add-addon-btn" class="btn">Add</button>
                 </div>
             </div>
@@ -1750,20 +1801,20 @@ async function showTripForm(trip = null) {
 
 
     document.getElementById("cancel-form-btn").addEventListener("click", () => {
-        formContainer.innerHTML = "";
+        closeForm(formContainer);
         editingTripId = null;
         currentSchedule = [];
     });
 
     document.getElementById("trip-form").addEventListener("submit", handleTripFormSubmit);
-    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    openForm(formContainer);
 }
 
 function renderAddonsList() {
     const addonsList = document.getElementById("addons-list");
 
     if (currentAddons.length === 0) {
-        addonsList.innerHTML = "<p class='no-slots'>No add-ons yet.</p>";
+        addonsList.innerHTML = "<p class='no-slots'>No add-ons yet. These are paid extras a guest can tick, like diving.</p>";
         return;
     }
 
@@ -1791,7 +1842,7 @@ function addAddon() {
     const description = document.getElementById("new-addon-description").value.trim();
 
     if (!name || isNaN(price)) {
-        notify("Please enter an addon name and price.");
+        askFor(name ? "new-addon-price" : "new-addon-name", name ? "Enter a price for this add-on. Use 0 if it is free." : "Enter a name for this add-on, like Diving.");
         return;
     }
 
@@ -1808,7 +1859,7 @@ function renderBoatOptionsList() {
     const list = document.getElementById("boat-options-list");
 
     if (currentBoatOptions.length === 0) {
-        list.innerHTML = "<p class='no-slots'>No boats added yet. Add one below.</p>";
+        list.innerHTML = "<p class='no-slots'>No boats yet. Choose a boat and its price below. Without one, this trip cannot be booked.</p>";
         return;
     }
 
@@ -1833,7 +1884,7 @@ async function populateBoatOptionSelect() {
 
     try {
         const snapshot = await getDocs(collection(db, "boats"));
-        let options = `<option value="">Select Boat</option>`;
+        let options = `<option value="">Choose a boat</option>`;
 
         snapshot.forEach((docSnap) => {
     const boat = docSnap.data();
@@ -1860,7 +1911,7 @@ function addBoatOption() {
     const boatId = select.value;
 
     if (!boatId) {
-        notify("Please select a boat.");
+        askFor("new-boatoption-select", "Choose a boat from the list first.");
         return;
     }
 
@@ -1871,7 +1922,7 @@ function addBoatOption() {
     const capacity = parseInt(document.getElementById("new-boatoption-capacity").value);
 
     if (isNaN(price) || isNaN(capacity)) {
-        notify("Please enter price and capacity.");
+        askFor(isNaN(price) ? "new-boatoption-price" : "new-boatoption-capacity", isNaN(price) ? "Enter the price for the whole boat, in EGP." : "Enter how many guests this boat takes.");
         return;
     }
 
@@ -1887,7 +1938,7 @@ function renderTripGalleryList() {
     const list = document.getElementById("trip-gallery-list");
 
     if (currentTripGallery.length === 0) {
-        list.innerHTML = "<p class='no-slots'>No gallery photos yet.</p>";
+        list.innerHTML = "<p class='no-slots'>No photos yet. Add the file name of a photo in the images folder, like images/diving.jpeg.</p>";
         return;
     }
 
@@ -1912,7 +1963,7 @@ function addGalleryImage() {
     const caption = document.getElementById("new-gallery-caption").value.trim();
 
     if (!path) {
-        notify("Please enter an image path.");
+        askFor("new-gallery-image", "Enter the photo's file name, like images/diving.jpeg.");
         return;
     }
 
@@ -1940,6 +1991,7 @@ async function editTrip(tripId) {
 }
     } catch (error) {
         console.error("Error loading trip for edit:", error);
+        notify(LOAD_FAILED("The trip"));
     }
 }
 
@@ -1960,6 +2012,7 @@ async function handleTripFormSubmit(e) {
     
     };
 
+    const release = busy(e.target.querySelector("[type=submit]"), "Saving...");
     try {
         if (editingTripId) {
             await updateDoc(doc(db, "trips", editingTripId), tripData);
@@ -1967,7 +2020,8 @@ async function handleTripFormSubmit(e) {
             await addDoc(collection(db, "trips"), tripData);
         }
 
-                document.getElementById("trip-form-container").innerHTML = "";
+        closeForm(document.getElementById("trip-form-container"));
+        notify("Trip saved. The website shows it now.", "ok");
         editingTripId = null;
         currentSchedule = [];
         currentAddons = [];
@@ -1978,21 +2032,16 @@ async function handleTripFormSubmit(e) {
         
     } catch (error) {
         console.error("Error saving trip:", error);
-        notify("Failed to save trip. Please try again.");
+        notify(SAVE_FAILED);
+        release();
     }
 }
 
-async function deleteTrip(tripId) {
-    const confirmed = confirm("Are you sure you want to delete this trip?");
-    if (!confirmed) return;
+async function deleteTrip(tripId, button) {
+    if (!confirm(`Delete the trip "${nameOf("trips", tripId, "without a name")}"? It disappears from the website, with its prices and photos list. Bookings already made stay. This cannot be undone.`)) return;
 
-    try {
-        await deleteDoc(doc(db, "trips", tripId));
-        loadTripsList();
-    } catch (error) {
-        console.error("Error deleting trip:", error);
-        notify("Failed to delete trip. Please try again.");
-    }
+    const deleted = await runChange(button, "Trip deleted.", () => deleteDoc(doc(db, "trips", tripId)));
+    if (deleted) loadTripsList();
 }
 
 function renderPerformanceChart(container, stats, resultLimit = 7) {
@@ -2054,7 +2103,7 @@ async function loadBoatsList() {
         const snapshot = await getDocs(collection(db, "boats"));
 
         if (snapshot.empty) {
-            listContainer.innerHTML = `<p class="quiet">No boats yet. Add your first one.</p>`;
+            listContainer.innerHTML = `<p class="quiet">No boats yet. Press Add boat. Boats in service show on the website fleet page.</p>`;
             return;
         }
 
@@ -2086,10 +2135,10 @@ async function loadBoatsList() {
 
         document.querySelectorAll(".details-boat-btn").forEach((btn) => btn.addEventListener("click", () => showBoatDetails(btn.dataset.id)));
         document.querySelectorAll(".edit-boat-btn").forEach((btn) => btn.addEventListener("click", () => editBoat(btn.dataset.id)));
-        document.querySelectorAll(".delete-boat-btn").forEach((btn) => btn.addEventListener("click", () => deleteBoat(btn.dataset.id)));
+        document.querySelectorAll(".delete-boat-btn").forEach((btn) => btn.addEventListener("click", () => deleteBoat(btn.dataset.id, btn)));
     } catch (error) {
         console.error("Error loading boats:", error);
-        listContainer.innerHTML = `<p class="quiet">Boats could not be loaded. Refresh the page to try again.</p>`;
+        listContainer.innerHTML = `<p class="quiet">${LOAD_FAILED("Boats")}</p>`;
     }
 }
 
@@ -2097,6 +2146,7 @@ async function showBoatDetails(boatId) {
     const detailsContainer = document.getElementById("admin-boat-details");
     if (!detailsContainer) return;
 
+    rememberPlace(detailsContainer);
     detailsContainer.innerHTML = `<section class="panel">Loading boat details...</section>`;
 
     try {
@@ -2159,7 +2209,7 @@ async function showBoatDetails(boatId) {
         `;
 
         detailsContainer.querySelector(".close-boat-details").addEventListener("click", () => {
-            detailsContainer.innerHTML = "";
+            closeForm(detailsContainer);
         });
         detailsContainer.querySelectorAll(".boat-detail-photo-button").forEach((button) => {
             button.addEventListener("click", () => openBoatPhoto(button.dataset.src, button.dataset.alt));
@@ -2217,12 +2267,13 @@ async function loadBoatPerformanceChart() {
         renderPerformanceChart(container, stats, Object.keys(stats).length, "Boat");
     } catch (error) {
         console.error("Error loading boat performance:", error);
-        container.innerHTML = "<p>Failed to load boat performance.</p>";
+        container.innerHTML = `<p class="quiet">${LOAD_FAILED("Boat results")}</p>`;
     }
 }
 
 function showBoatForm(boat = null) {
     const formContainer = document.getElementById("boat-form-container");
+    rememberPlace(formContainer);
     currentBoatImages = boat?.images ? [...boat.images] : (boat?.image ? [boat.image] : []);
 
     // An older version of this form filled in this list by itself. A boat that still
@@ -2263,7 +2314,7 @@ function showBoatForm(boat = null) {
                 <div id="boat-images-list"></div>
 
                 <div class="schedule-add-row">
-                    <input type="text" id="new-boat-image" placeholder="e.g. images/boat1.jpeg or https://...">
+                    <label>Photo file or web address <input type="text" id="new-boat-image" placeholder="images/boat1.jpeg"></label>
                     <button type="button" id="add-boat-image-btn" class="btn">Add Photo</button>
                 </div>
 
@@ -2304,19 +2355,19 @@ function showBoatForm(boat = null) {
     });
 
     document.getElementById("cancel-boat-form-btn").addEventListener("click", () => {
-        formContainer.innerHTML = "";
+        closeForm(formContainer);
         editingBoatId = null;
     });
 
     document.getElementById("boat-form").addEventListener("submit", handleBoatFormSubmit);
-    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    openForm(formContainer);
 }
 
 function renderBoatImagesList() {
     const list = document.getElementById("boat-images-list");
 
     if (currentBoatImages.length === 0) {
-        list.innerHTML = "<p class='no-slots'>No photos added yet.</p>";
+        list.innerHTML = "<p class='no-slots'>No photos yet. Add one below. The first photo is the one guests see in the fleet list.</p>";
         return;
     }
 
@@ -2340,7 +2391,7 @@ function addBoatImage() {
     const path = document.getElementById("new-boat-image").value.trim();
 
     if (!path) {
-        notify("Please enter an image path or URL.");
+        askFor("new-boat-image", "Enter the photo's file name, like images/boat1.jpeg, or a full web address.");
         return;
     }
 
@@ -2367,6 +2418,7 @@ async function editBoat(boatId) {
         }
     } catch (error) {
         console.error("Error loading boat for edit:", error);
+        notify(LOAD_FAILED("The boat"));
     }
 }
 
@@ -2391,6 +2443,7 @@ async function handleBoatFormSubmit(e) {
         description: document.getElementById("boat-description").value.trim()
     };
 
+    const release = busy(e.target.querySelector("[type=submit]"), "Saving...");
     try {
         if (editingBoatId) {
             await updateDoc(doc(db, "boats", editingBoatId), boatData);
@@ -2398,27 +2451,23 @@ async function handleBoatFormSubmit(e) {
             await addDoc(collection(db, "boats"), boatData);
         }
 
-        document.getElementById("boat-form-container").innerHTML = "";
+        closeForm(document.getElementById("boat-form-container"));
+        notify("Boat saved. The website shows it now.", "ok");
         editingBoatId = null;
         loadBoatsList();
 
     } catch (error) {
         console.error("Error saving boat:", error);
-        notify("Failed to save boat. Please try again.");
+        notify(SAVE_FAILED);
+        release();
     }
 }
 
-async function deleteBoat(boatId) {
-    const confirmed = confirm("Are you sure you want to delete this boat?");
-    if (!confirmed) return;
+async function deleteBoat(boatId, button) {
+    if (!confirm(`Delete the boat "${nameOf("boats", boatId, "without a name")}"? Its details and photos list are lost, but bookings already made stay. To hide it from the fleet page for a while, edit it and set the status to Out of service. Deleting cannot be undone.`)) return;
 
-    try {
-        await deleteDoc(doc(db, "boats", boatId));
-        loadBoatsList();
-    } catch (error) {
-        console.error("Error deleting boat:", error);
-        notify("Failed to delete boat. Please try again.");
-    }
+    const deleted = await runChange(button, "Boat deleted. Trips that list it still show it: edit those trips to remove it.", () => deleteDoc(doc(db, "boats", boatId)));
+    if (deleted) loadBoatsList();
 }
 
 async function loadRevenue() {
@@ -2518,7 +2567,7 @@ async function loadExpensesList() {
         expenses = expenses.filter((exp) => exp.month === selectedMonth);
 
         if (expenses.length === 0) {
-            listContainer.innerHTML = "<p>No expenses recorded for this month.</p>";
+            listContainer.innerHTML = `<p class="quiet">No expenses for this month. Press Add expense for fuel, salaries or marina rent and it is taken off your net profit.</p>`;
             summaryContainer.innerHTML = `<div class="panel-head"><h2>By category</h2></div><p class="quiet">Nothing recorded yet.</p>`;
             return;
         }
@@ -2562,12 +2611,12 @@ async function loadExpensesList() {
         });
 
         document.querySelectorAll(".delete-expense-btn").forEach((btn) => {
-            btn.addEventListener("click", () => deleteExpense(btn.dataset.id));
+            btn.addEventListener("click", () => deleteExpense(btn.dataset.id, btn));
         });
 
     } catch (error) {
         console.error("Error loading expenses:", error);
-        listContainer.innerHTML = "<p>Failed to load expenses.</p>";
+        listContainer.innerHTML = `<p class="quiet">${LOAD_FAILED("Expenses")}</p>`;
     }
 }
 
@@ -2620,12 +2669,13 @@ async function loadNetProfit() {
         `;
     } catch (error) {
         console.error("Error computing net profit:", error);
-        container.innerHTML = "<p>Failed to load net profit.</p>";
+        container.innerHTML = `<p class="quiet">${LOAD_FAILED("Net profit")}</p>`;
     }
 }
 
 function showExpenseForm(expense = null) {
     const formContainer = document.getElementById("expense-form-container");
+    rememberPlace(formContainer);
     const selectedMonth = document.getElementById("expense-month-filter").value;
 
     formContainer.innerHTML = `
@@ -2651,12 +2701,12 @@ function showExpenseForm(expense = null) {
     `;
 
     document.getElementById("cancel-expense-form-btn").addEventListener("click", () => {
-        formContainer.innerHTML = "";
+        closeForm(formContainer);
         editingExpenseId = null;
     });
 
     document.getElementById("expense-form").addEventListener("submit", handleExpenseFormSubmit);
-    formContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    openForm(formContainer);
 }
 
 async function editExpense(expenseId) {
@@ -2676,6 +2726,7 @@ async function editExpense(expenseId) {
         }
     } catch (error) {
         console.error("Error loading expense for edit:", error);
+        notify(LOAD_FAILED("The expense"));
     }
 }
 
@@ -2689,6 +2740,7 @@ async function handleExpenseFormSubmit(e) {
         notes: document.getElementById("expense-notes").value
     };
 
+    const release = busy(e.target.querySelector("[type=submit]"), "Saving...");
     try {
         if (editingExpenseId) {
             await updateDoc(doc(db, "expenses", editingExpenseId), expenseData);
@@ -2696,28 +2748,26 @@ async function handleExpenseFormSubmit(e) {
             await addDoc(collection(db, "expenses"), expenseData);
         }
 
-        document.getElementById("expense-form-container").innerHTML = "";
+        closeForm(document.getElementById("expense-form-container"));
+        notify("Expense saved.", "ok");
         editingExpenseId = null;
         loadExpensesList();
         loadNetProfit();
 
     } catch (error) {
         console.error("Error saving expense:", error);
-        notify("Failed to save expense. Please try again.");
+        notify(SAVE_FAILED);
+        release();
     }
 }
 
-async function deleteExpense(expenseId) {
-    const confirmed = confirm("Are you sure you want to delete this expense?");
-    if (!confirmed) return;
+async function deleteExpense(expenseId, button) {
+    const line = button.closest(".line");
+    if (!confirm(`Delete this expense: ${line.querySelector("strong").textContent}, ${line.querySelector("b").textContent}? It is added back to your net profit. This cannot be undone.`)) return;
 
-    try {
-        await deleteDoc(doc(db, "expenses", expenseId));
-        loadExpensesList();
-        loadNetProfit();
-    } catch (error) {
-        console.error("Error deleting expense:", error);
-        notify("Failed to delete expense. Please try again.");
-    }
+    const deleted = await runChange(button, "Expense deleted.", () => deleteDoc(doc(db, "expenses", expenseId)));
+    if (!deleted) return;
+    loadExpensesList();
+    loadNetProfit();
 }
 

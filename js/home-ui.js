@@ -28,6 +28,7 @@
         stopped = v;
         hero.classList.toggle("is-paused", v);
         pause.textContent = v ? "Play" : "Pause";
+        pause.setAttribute("aria-label", v ? "Play slideshow" : "Pause slideshow");
         plan();
     }
     tabs.forEach(function (t, n) { t.addEventListener("click", function () { setStopped(true); show(n); }); });
@@ -45,6 +46,8 @@
     function ends() {
         prev.disabled = rail.scrollLeft < 8;
         next.disabled = rail.scrollLeft + rail.clientWidth > rail.scrollWidth - 8;
+        prev.title = prev.disabled ? "This is the first trip" : "";
+        next.title = next.disabled ? "This is the last trip" : "";
         prev.parentElement.hidden = rail.scrollWidth <= rail.clientWidth + 8;
     }
     prev.addEventListener("click", function () { step(-1); });

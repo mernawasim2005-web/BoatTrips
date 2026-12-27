@@ -1,53 +1,54 @@
-// Every site photo has a high quality copy in photos/: a large one and a
-// 900px one for phones. The database still stores the old file names
+// Every site photo has a high quality copy in photos/: a 4K one
+// (at least 3840px on its long side), a medium one (-mid) and a 900px one for
+// phones. The database still stores the old file names
 // ("boat1.jpeg"), so this looks up the better copy by name. Photos that are not
 // listed here (new uploads, full web addresses) are used exactly as given.
 const PHOTOS = {
-    "alia1": 1404,
-    "alia2": 2200,
-    "alia3": 2200,
-    "alia4": 2200,
-    "alia5": 1500,
-    "boat1": 2085,
-    "boat1_2": 2114,
-    "boat1_3": 2200,
-    "boat1_4": 2200,
-    "boat1_5": 1500,
-    "boat2_1": 2200,
-    "boat2_2": 2200,
-    "boat2_3": 2200,
-    "boat2_4": 1500,
-    "boat3_1": 2200,
-    "boat3_2": 1500,
-    "boat3_3": 2200,
-    "boat3_4": 1500,
-    "boat4_1": 2200,
-    "boat4_2": 2200,
-    "boat4_3": 1500,
-    "boat6.1": 1500,
-    "boat6.2": 2200,
-    "boat6.3": 1500,
-    "diving": 1212,
-    "dolphin_house": 2160,
-    "fishing_trip": 2200,
-    "george_owner": 1060,
-    "ourfleet_pic": 1080,
-    "pavly_owner": 2200,
-    "prince1_1": 2200,
-    "prince1_2": 2200,
-    "prince1_3": 1500,
-    "prince1_4": 1500,
-    "snorkeling": 1324,
+    "alia1": 2878,
+    "alia2": 3840,
+    "alia3": 3840,
+    "alia4": 3840,
+    "alia5": 2880,
+    "boat1": 3840,
+    "boat1_2": 3840,
+    "boat1_3": 3840,
+    "boat1_4": 3840,
+    "boat1_5": 2558,
+    "boat2_1": 3840,
+    "boat2_2": 3840,
+    "boat2_3": 3840,
+    "boat2_4": 2880,
+    "boat3_1": 3840,
+    "boat3_2": 2880,
+    "boat3_3": 3840,
+    "boat3_4": 2880,
+    "boat4_1": 3840,
+    "boat4_2": 3840,
+    "boat4_3": 2880,
+    "boat6.1": 2880,
+    "boat6.2": 3840,
+    "boat6.3": 2880,
+    "diving": 2154,
+    "dolphin_house": 3840,
+    "fishing_trip": 3840,
+    "george_owner": 1766,
+    "ourfleet_pic": 2160,
+    "pavly_owner": 3840,
+    "prince1_1": 3840,
+    "prince1_2": 3840,
+    "prince1_3": 2880,
+    "prince1_4": 2880,
+    "snorkeling": 2906,
     "sunset_1": 2268,
     "sunset_2": 3840,
     "sunset_3": 2268,
-    "sunset_trip": 1323,
-    "talah1": 2200,
-    "talah2": 2200,
-    "talah3": 1500,
-    "talah4": 2200,
+    "sunset_trip": 2880,
+    "talah1": 3840,
+    "talah2": 3840,
+    "talah3": 2880,
+    "talah4": 3840,
     "talah5": 2268,
-    "white_island": 1764
+    "white_island": 3840
 };
 
 function key(path) {
@@ -63,9 +64,12 @@ export function best(path) {
     return k ? `photos/${k}.webp` : path;
 }
 
+// Tall, narrow photos have a narrower medium copy.
+const midWidth = (k) => (PHOTOS[k] > 2400 ? 2000 : 1500);
+
 export function srcsetFor(path) {
     const k = key(path);
-    return k ? `photos/${k}-900.webp 900w, photos/${k}.webp ${PHOTOS[k]}w` : "";
+    return k ? `photos/${k}-900.webp 900w, photos/${k}-mid.webp ${midWidth(k)}w, photos/${k}.webp ${PHOTOS[k]}w` : "";
 }
 
 // Attribute string to splice into an <img>. Empty when there is nothing to add.

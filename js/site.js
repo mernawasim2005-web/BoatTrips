@@ -32,6 +32,28 @@
     });
     window.matchMedia("(min-width: 901px)").addEventListener("change", function () { setOpen(false); });
 
+    // Going back returns to the same place. Trips and boats arrive after the page
+    // does, so wait until the page is tall enough again, unless the visitor moves.
+    var spot = "scroll:" + location.pathname + location.search;
+    var nav = performance.getEntriesByType("navigation")[0];
+    window.addEventListener("pagehide", function () {
+        try { sessionStorage.setItem(spot, String(Math.round(window.scrollY))); } catch (e) { /* storage is off */ }
+    });
+    if (nav && nav.type === "back_forward" && !location.hash) {
+        var goal = 0;
+        try { goal = Number(sessionStorage.getItem(spot)) || 0; } catch (e) { /* storage is off */ }
+        if (goal > 0) {
+            var back = function () {
+                if (document.documentElement.scrollHeight - window.innerHeight < goal) return;
+                window.scrollTo({ top: goal, behavior: "instant" });
+            };
+            var watch = new ResizeObserver(back), stop = function () { watch.disconnect(); };
+            watch.observe(document.body);
+            ["wheel", "touchstart", "keydown", "pointerdown"].forEach(function (n) { window.addEventListener(n, stop, { passive: true, once: true }); });
+            setTimeout(stop, 5000);
+        }
+    }
+
     // Where a page opens on a full photo, the header sits over it until you scroll.
     if (/home-page|has-opener/.test(document.body.className)) {
         var onScroll = function () { bar.classList.toggle("is-solid", window.scrollY > 40); };
