@@ -1,7 +1,7 @@
 import { signInWithEmailAndPassword } 
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
-import { auth } from "./firebase.js";
+import { auth } from "./firebase.js?v=2";
 
 // Only this account may use the owner login form.
 const OWNER_LOGIN_EMAIL = "boattrips.admin@gmail.com";

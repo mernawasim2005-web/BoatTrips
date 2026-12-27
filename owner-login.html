@@ -3,6 +3,8 @@
 
 <head>
     <meta charset="UTF-8">
+    <!-- Only our own files, Firebase and photos may load. The sha256 and ws:// entries are VS Code Live Server. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ 'sha256-vvt4KWwuNr51XfE5m+hzeNEGhiOfZzG97ccfqGsPwvE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com ws://127.0.0.1:5501 ws://localhost:5501; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a1c2a">
     <meta name="description" content="Owner login for Bahara.">
@@ -70,7 +72,7 @@
 
     </main>
 
-    <script type="module" src="owner-login.js?v=4"></script>
+    <script type="module" src="owner-login.js?v=5"></script>
     <script src="js/site.js?v=54" defer></script>
 
 </body>

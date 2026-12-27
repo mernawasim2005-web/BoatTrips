@@ -1,6 +1,6 @@
 import { doc, getDoc, collection, getDocs } 
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { db } from "./firebase.js";
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { db } from "./firebase.js?v=2";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
 import { altFor } from "./js/photo-alt.js?v=1";
 
@@ -79,7 +79,7 @@ function renderNotFound(title, message, canRetry = false) {
             <span class="boat-error-icon" aria-hidden="true">⛵</span>
             <h2>${escapeHtml(title)}</h2>
             <p>${escapeHtml(message)}</p>
-            ${canRetry ? `<button type="button" class="book-btn" onclick="location.reload()">Try again</button>` : `<a href="fleet.html" class="book-btn">See all boats</a>`}
+            ${canRetry ? `<button type="button" class="book-btn" data-reload>Try again</button>` : `<a href="fleet.html" class="book-btn">See all boats</a>`}
         </div>
     `;
 }
@@ -120,7 +120,7 @@ function renderBoat(id, boat, trips) {
     if (!runsTrips) relevantTrips = trips.slice(0, 3);
 
     const guests = boat.capacity ? `Up to ${boat.capacity} guests` : "";
-    const aboutBoat = boat.description?.trim()
+    const aboutBoat = String(boat.description || "").trim()
         || `${boat.name || "This boat"} ${boat.capacity ? `takes up to ${boat.capacity} guests and ` : ""}departs from Hurghada. Send us your date on WhatsApp and we will check it for you.`;
     const statusLabel = {
         active: "Available for Charter",
@@ -147,7 +147,7 @@ function renderBoat(id, boat, trips) {
                 <!-- Gallery Left -->
                 <div class="boat-gallery-block">
                     <div class="boat-main-image-wrap">
-                        <img id="boat-main-image" src="${photos[0].src}"${photos[0].set} onerror="this.removeAttribute('srcset');if(!/photo-soon/.test(this.src))this.src='images/photo-soon.svg'" alt="${escapeHtml(boat.name || "Boat")}, photo 1 of ${images.length}" class="boat-main-image" fetchpriority="high">
+                        <img id="boat-main-image" src="${escapeHtml(photos[0].src)}"${photos[0].set} data-fallback="images/photo-soon.svg" alt="${escapeHtml(boat.name || "Boat")}, photo 1 of ${images.length}" class="boat-main-image" fetchpriority="high">
                         <span class="boat-status-tag ${statusClass}">${escapeHtml(statusLabel)}</span>
                         ${images.length > 1 ? `
                             <button type="button" id="boat-gallery-prev" class="gallery-nav-btn prev" aria-label="Previous image">&larr;</button>
@@ -159,7 +159,7 @@ function renderBoat(id, boat, trips) {
                         <div class="boat-thumbs-row" id="boat-thumbs-row" role="group" aria-label="Boat photos">
                             ${images.map((img, idx) => `
                                 <button type="button" class="boat-thumb-item ${idx === 0 ? "active" : ""}" data-index="${idx}" aria-label="Show photo ${idx + 1} of ${images.length}" aria-pressed="${idx === 0}">
-                                    <img src="${best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp")}" alt="" loading="lazy" onerror="this.onerror=null;this.src='images/photo-soon.svg'">
+                                    <img src="${escapeHtml(best(img).replace(/^(photos\/.+)\.webp$/, "$1-900.webp"))}" alt="" loading="lazy" data-fallback="images/photo-soon.svg">
                                 </button>
                             `).join("")}
                         </div>
@@ -214,7 +214,7 @@ function renderBoat(id, boat, trips) {
                 </div>
             </section>
 
-            ${photos[1] ? `<section class="charter wide"><img src="${photos[1].src}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 150vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
+            ${photos[1] ? `<section class="charter wide"><img src="${escapeHtml(photos[1].src)}"${photos[1].set.replace(/sizes="[^"]+"/, 'sizes="(max-width: 900px) 150vw, 100vw"')} alt="" loading="lazy" decoding="async"></section>` : ""}
 
             ${facilities.length ? `<section class="boat-facilities-section">
                 <div class="section-header-compact">

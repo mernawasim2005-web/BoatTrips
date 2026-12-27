@@ -1,8 +1,8 @@
-import { doc, getDoc, getDocs, addDoc, setDoc, collection, query, where }
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+import { doc, getDoc, getDocs, setDoc, writeBatch, collection, query, where }
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 import { onAuthStateChanged }
-from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
-import { db, auth } from "./firebase.js";
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+import { db, auth } from "./firebase.js?v=2";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
 import { storyFor, extrasFor, cardFor } from "./js/trip-stories.js?v=5";
 import { cleanPhone } from "./js/phone.js?v=1";
@@ -138,7 +138,7 @@ if (!tripId) {
             } catch (error) {
                 console.warn("Could not load the full boat fleet; showing trip boats.", error);
             }
-            const getSlotKey = (slot, boatId) => `${tripId}|${boatId}|${slot.date}|${slot.startTime}|${slot.endTime}`;
+            const getSlotKey = (slot, boatId) => [tripId, boatId, slot.date, slot.startTime || "", slot.endTime || ""].join("|");
 
             async function getBookedSlotKeys(boatId) {
                 const bookedKeys = new Set();
@@ -179,13 +179,13 @@ if (!tripId) {
             const addonsHTML = addons.map((addon, index) => `
                 <label class="addon-item">
                     <input type="checkbox" class="addon-checkbox"
-                           data-price="${addon.price}"
-                           data-type="${addon.type}"
+                           data-price="${Number(addon.price) || 0}"
+                           data-type="${escapeText(addon.type)}"
                            id="addon-${index}">
-                    ${addon.image ? `<img src="${best(addon.image)}" alt="" class="addon-image" loading="lazy" decoding="async"${responsiveAttrs(addon.image, "64px")}>` : ""}
+                    ${addon.image ? `<img src="${escapeText(best(addon.image))}" alt="" class="addon-image" loading="lazy" decoding="async"${responsiveAttrs(addon.image, "64px")}>` : ""}
                     <span class="addon-details">
-                        <span class="addon-name">${addon.name}</span>
-                        <span class="addon-price">${Number(addon.price) > 0 ? `+${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"}` : "No extra charge"}</span>
+                        <span class="addon-name">${escapeText(addon.name)}</span>
+                        <span class="addon-price">${Number(addon.price) > 0 ? `+${Number(addon.price)} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"}` : "No extra charge"}</span>
                         ${addon.type === "per_person" ? `<span class="addon-people-label">People adding this ${stepper(`type="number" inputmode="numeric" class="addon-people-count" min="1" value="1" aria-label="People adding ${escapeText(addon.name)}" disabled`)}</span>` : ""}
                     </span>
                 </label>
@@ -199,7 +199,7 @@ if (!tripId) {
                 const caption = [shot.label ? `<strong>${escapeText(shot.label)}</strong>` : "", escapeText(shot.text || "")].filter(Boolean).join(" ");
                 return `
                     <figure class="shot${shot.wide ? " wide" : ""}">
-                        <span class="ph"><img src="${escapeText(best(src))}" alt="${escapeText(altFor(src, shot.label || ""))}" loading="lazy" decoding="async"${responsiveAttrs(src, shot.wide ? "(max-width: 900px) 150vw, 100vw" : "(max-width: 900px) 150vw, 60vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
+                        <span class="ph"><img src="${escapeText(best(src))}" alt="${escapeText(altFor(src, shot.label || ""))}" loading="lazy" decoding="async"${responsiveAttrs(src, shot.wide ? "(max-width: 900px) 150vw, 100vw" : "(max-width: 900px) 150vw, 60vw")} data-fallback="images/white_island.jpeg"></span>
                         ${caption ? `<figcaption>${caption}</figcaption>` : ""}
                     </figure>
                 `;
@@ -242,13 +242,13 @@ if (!tripId) {
                 // until the user actually switches to that slide. Only the
                 // first one is worth loading eagerly.
                 const slidesHTML = normalizedImages.map((img, i) => `
-                    <img src="${best(img)}" alt="${escapeText(opt.boatName)}, photo ${i + 1} of ${normalizedImages.length}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 900px) 150vw, 55vw")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
+                    <img src="${escapeText(best(img))}" alt="${escapeText(opt.boatName)}, photo ${i + 1} of ${normalizedImages.length}" class="boat-slide ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" ${i === 0 ? "" : 'loading="lazy" '}decoding="async"${responsiveAttrs(img, "(max-width: 900px) 150vw, 55vw")} data-fallback="images/white_island.jpeg">
                 `).join("");
                 const thumbnailsHTML = normalizedImages.length > 1 ? `
                     <div class="boat-thumbnails">
                         ${normalizedImages.map((img, i) => `
-                            <button type="button" class="boat-thumbnail ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" aria-label="View image ${i + 1} of ${opt.boatName}">
-                                <img src="${best(img)}" alt="" loading="lazy" decoding="async"${responsiveAttrs(img, "64px")} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';">
+                            <button type="button" class="boat-thumbnail ${i === 0 ? "active" : ""}" data-boatopt="${index}" data-slide="${i}" aria-label="View image ${i + 1} of ${escapeText(opt.boatName)}">
+                                <img src="${escapeText(best(img))}" alt="" loading="lazy" decoding="async"${responsiveAttrs(img, "64px")} data-fallback="images/white_island.jpeg">
                             </button>
                         `).join("")}
                     </div>
@@ -264,9 +264,9 @@ if (!tripId) {
                             ` : ""}
                         </div>
                         ${thumbnailsHTML}
-                        <h4>${opt.boatName}</h4>
-                        <p>${opt.price == null ? "Price on request" : `${opt.price} EGP / boat`}</p>
-                        <p class="boat-option-capacity">Up to ${opt.capacity} people</p>
+                        <h4>${escapeText(opt.boatName)}</h4>
+                        <p>${opt.price == null ? "Price on request" : `${escapeText(opt.price)} EGP / boat`}</p>
+                        <p class="boat-option-capacity">Up to ${escapeText(opt.capacity)} people</p>
                         <button type="button" class="pill choose-boat" aria-pressed="false">Choose ${escapeText(opt.boatName)}</button>
                     </div>
                 `;
@@ -278,7 +278,7 @@ if (!tripId) {
 
             tripInfo.innerHTML = `
                 <section class="opener">
-                    <img src="${best(cover)}"${responsiveAttrs(cover, "(max-width: 900px) 150vw, 100vw")} alt="${escapeText(altFor(cover))}"${card.at ? ` style="object-position:${card.at}"` : ""} fetchpriority="high" decoding="async">
+                    <img src="${escapeText(best(cover))}"${responsiveAttrs(cover, "(max-width: 900px) 150vw, 100vw")} alt="${escapeText(altFor(cover))}"${card.at ? ` style="object-position:${card.at}"` : ""} fetchpriority="high" decoding="async">
                     <div class="opener-text">
                         <h1>${escapeText(story.title)}</h1>
                         ${story.line ? `<p>${escapeText(story.line)}</p>` : ""}
@@ -344,7 +344,7 @@ if (!tripId) {
 
                     <label>
                         Your Name:
-                        <input type="text" id="customer-name" placeholder="Enter your full name" autocomplete="name" required>
+                        <input type="text" id="customer-name" placeholder="Enter your full name" autocomplete="name" maxlength="100" required>
                     </label>
 
                     <label>
@@ -528,7 +528,7 @@ if (!tripId) {
                             <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
                         </div>
                         <div id="trip-date-slots" class="trip-date-slots"><p class="calendar-note calendar-wait">Checking which dates are free...</p></div>
-                        <p class="calendar-note" id="calendar-key">${dateOnlyBooking ? "Faded dates have passed." : "Faded dates have passed or have no trip. Crossed-out dates are fully booked."}</p>
+                        <p class="calendar-note" id="calendar-key">${dateOnlyBooking ? "Faded dates have passed." : "Faded dates have passed or have no trip."} Crossed-out dates are fully booked.</p>
                         <div id="trip-time-slots" class="trip-time-slots" aria-live="polite">
                             <p class="calendar-note">${dateOnlyBooking ? "No date chosen yet." : "Choose a date to see its times."}</p>
                         </div>
@@ -539,9 +539,8 @@ if (!tripId) {
                 const dateSlots = document.getElementById("trip-date-slots");
                 const timeSlots = document.getElementById("trip-time-slots");
                 const scheduleSelect = document.getElementById("schedule-select");
-                const bookedSlotKeys = dateOnlyBooking
-                    ? new Set()
-                    : await getBookedSlotKeys(selectedBoatId);
+                const bookedSlotKeys = await getBookedSlotKeys(selectedBoatId);
+                const anyTime = (date) => ({ date, startTime: "To be confirmed", endTime: "To be confirmed" });
                 if (!dateSlots.isConnected) return; // another boat was chosen meanwhile
                 let chosenDate = "";
                 const availableDates = [...new Set(matchingSlots.map((slot) => slot.date))].sort().filter(hasAvailableSlot);
@@ -562,7 +561,7 @@ if (!tripId) {
 
                 function hasAvailableSlot(date) {
                     if (date < dateKey(new Date())) return false;
-                    if (dateOnlyBooking) return true;
+                    if (dateOnlyBooking) return !bookedSlotKeys.has(getSlotKey(anyTime(date), selectedBoatId));
 
                     return slotsForDate(date).some((slot) => !bookedSlotKeys.has(getSlotKey(slot, selectedBoatId)));
                 }
@@ -571,9 +570,7 @@ if (!tripId) {
                     chosenDate = selectedDate;
                     if (dateOnlyBooking) {
                         selectedScheduleSlot = {
-                            date: selectedDate,
-                            startTime: "To be confirmed",
-                            endTime: "To be confirmed",
+                            ...anyTime(selectedDate),
                             captainName: "Not assigned"
                         };
                         scheduleSelect.innerHTML = `<option value="selected" selected></option>`;
@@ -597,7 +594,7 @@ if (!tripId) {
                         <div class="trip-time-options">
                             ${availableSlots.map((slot, index) => `
                                 <button type="button" class="trip-time-option" aria-pressed="false" data-slot-index="${index}">
-                                    ${slot.startTime || "Time to be confirmed"}${slot.endTime ? ` - ${slot.endTime}` : ""}
+                                    ${escapeText(slot.startTime || "Time to be confirmed")}${slot.endTime ? ` - ${escapeText(slot.endTime)}` : ""}
                                 </button>
                             `).join("")}
                         </div>
@@ -639,8 +636,9 @@ if (!tripId) {
                         const key = dateKey(date);
                         const daySlots = slotsForDate(key);
                         const isAvailable = hasAvailableSlot(key);
-                        const hasSchedule = daySlots.length > 0;
-                        return `<button type="button" class="trip-date-slot ${key === chosenDate ? "selected" : ""} ${hasSchedule ? "has-schedule" : ""} ${hasSchedule && !isAvailable ? "fully-booked" : ""}" data-date="${key}" aria-pressed="${key === chosenDate}" aria-label="${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${hasSchedule ? (isAvailable ? ", available" : ", booked") : ""}" ${!isAvailable ? "disabled" : ""}>${index + 1}${hasSchedule ? `<span>${isAvailable ? "Available" : "Booked"}</span>` : ""}</button>`;
+                        const isTaken = !isAvailable && (daySlots.length > 0 || (dateOnlyBooking && key >= dateKey(new Date())));
+                        const hasSchedule = daySlots.length > 0 || isTaken;
+                        return `<button type="button" class="trip-date-slot ${key === chosenDate ? "selected" : ""} ${hasSchedule ? "has-schedule" : ""} ${isTaken ? "fully-booked" : ""}" data-date="${key}" aria-pressed="${key === chosenDate}" aria-label="${date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}${hasSchedule ? (isAvailable ? ", available" : ", booked") : ""}" ${!isAvailable ? "disabled" : ""}>${index + 1}${hasSchedule ? `<span>${isAvailable ? "Available" : "Booked"}</span>` : ""}</button>`;
                     }).join("")}`;
 
                     dateSlots.querySelectorAll(".trip-date-slot:not(:disabled)").forEach((button) => {
@@ -805,7 +803,7 @@ if (!tripId) {
                         `Number of people: ${parseInt(document.getElementById("people-count").value) || 1}`,
                         extras.length ? `Add-ons: ${extras.join(", ")}` : ""
                     ].filter((line, i) => line || i === 1).join("\n");
-                    window.open(`https://wa.me/201272735606?text=${encodeURIComponent(question)}`, "_blank");
+                    window.open(`https://wa.me/201272735606?text=${encodeURIComponent(question)}`, "_blank", "noopener");
                     return;
                 }
 
@@ -889,12 +887,16 @@ if (!tripId) {
                 const slotKey = getSlotKey(selectedSlot, selectedBoatId);
                 const bookedSlotKeys = await getBookedSlotKeys(selectedBoatId);
 
-                if (bookedSlotKeys.has(slotKey)) {
+                const alreadyTaken = async () => {
                     release();
                     selectedScheduleSlot = null;
                     await renderBookingCalendar();
                     updateSteps();
                     say("Someone has just booked this time. Choose another one and send again; your details are still filled in.", document.querySelector(".trip-date-slot:not(:disabled):not(.empty)"));
+                };
+
+                if (bookedSlotKeys.has(slotKey)) {
+                    await alreadyTaken();
                     return;
                 }
 
@@ -904,7 +906,8 @@ if (!tripId) {
                 try {
                     const currentUser = auth.currentUser;
 
-                    const bookingRef = await addDoc(collection(db, "bookings"), {
+                    const bookingRef = doc(collection(db, "bookings"));
+                    const booking = {
                         customerName: customerName,
                         customerPhone: customerPhone,
                         customerUid: currentUser ? currentUser.uid : null,
@@ -915,8 +918,8 @@ if (!tripId) {
                         captainName: captainName,
                         slotKey: slotKey,
                         tripDate: selectedSlot.date,
-                        startTime: selectedSlot.startTime,
-                        endTime: selectedSlot.endTime,
+                        startTime: selectedSlot.startTime || "",
+                        endTime: selectedSlot.endTime || "",
                         peopleCount: peopleCount,
                         addons: selectedAddons,
                         scheduleText: scheduleText,
@@ -926,22 +929,33 @@ if (!tripId) {
                         bookingSource: "AQUAVIDA",
                         consent: consentRecord(),
                         createdAt: new Date().toISOString()
+                    };
+
+                    // The booking and the public marker that shows its date as taken are
+                    // saved together or not at all, so two guests cannot get the same one.
+                    const together = writeBatch(db);
+                    together.set(bookingRef, booking);
+                    together.set(doc(db, "bookedSlots", slotKey), {
+                        tripId: tripId,
+                        boatId: selectedBoatId,
+                        date: booking.tripDate,
+                        startTime: booking.startTime,
+                        endTime: booking.endTime,
+                        status: "pending",
+                        bookingId: bookingRef.id,
+                        createdAt: booking.createdAt
                     });
 
-                    // Public availability marker so guests can see this slot as taken.
                     try {
-                        await setDoc(doc(db, "bookedSlots", slotKey), {
-                            tripId: tripId,
-                            boatId: selectedBoatId,
-                            date: selectedSlot.date,
-                            startTime: selectedSlot.startTime,
-                            endTime: selectedSlot.endTime,
-                            status: "pending",
-                            bookingId: bookingRef.id,
-                            createdAt: new Date().toISOString()
-                        });
-                    } catch (slotError) {
-                        console.warn("Booked slot marker could not be saved:", slotError);
+                        await together.commit();
+                    } catch (refused) {
+                        if (refused.code !== "permission-denied") throw refused;
+                        if ((await getBookedSlotKeys(selectedBoatId)).has(slotKey)) {
+                            await alreadyTaken();
+                            return;
+                        }
+                        // The database still has older rules that do not allow markers.
+                        await setDoc(bookingRef, booking);
                     }
                 } catch (error) {
                     console.error("Error saving booking:", error);
@@ -973,7 +987,7 @@ if (!tripId) {
                 release();
                 say("Your request is saved. Send the message in WhatsApp so we can confirm it. ", null, true);
                 document.getElementById("booking-status").insertAdjacentHTML("beforeend", `<a href="${whatsappURL}" target="_blank" rel="noopener">WhatsApp did not open? Open it here.</a>`);
-                window.open(whatsappURL, "_blank");
+                window.open(whatsappURL, "_blank", "noopener");
             });
 
         } else {
@@ -981,7 +995,7 @@ if (!tripId) {
         }
     } catch (error) {
         console.error("Error loading trip:", error);
-        tripInfo.innerHTML = `<div class="notice"><p><strong>This trip did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" onclick="location.reload()">Try again</button></div>`;
+        tripInfo.innerHTML = `<div class="notice"><p><strong>This trip did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" data-reload>Try again</button></div>`;
     }
 }
 

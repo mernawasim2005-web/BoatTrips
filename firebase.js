@@ -1,8 +1,13 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
-import { getFirestore } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { getAuth } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+import "./js/page-safety.js?v=1";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+import { getFirestore } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 
+// These values are meant to be public: they only say which Firebase project to use.
+// What protects the data is firestore.rules. Never put a password, a private key or
+// a service account file in this folder.
+//
 // No measurementId on purpose: this site does not use Google Analytics. Adding it
 // means asking visitors for cookie consent first (see cookies.html).
 const firebaseConfig = {
@@ -16,6 +21,9 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const auth = getAuth(app);
+// Email and password only, so the pop-up sign-in code from Google is not loaded.
+const auth = initializeAuth(app, {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]
+});
 
 export { app, db, auth };

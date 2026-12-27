@@ -1,8 +1,8 @@
 /* Home page: live trips and boats from Firestore.
    The HTML already contains a full copy, so the page is complete even
    before (or without) the live data. */
-import { collection, getDocs } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
-import { db } from "../firebase.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+import { db } from "../firebase.js?v=2";
 import { best, responsiveAttrs } from "./img-srcset.js";
 import { altFor } from "./photo-alt.js?v=1";
 
@@ -13,7 +13,7 @@ const photo = (p) => {
     const b = best(s);
     return b !== s || /^(https?:|data:|images\/)/.test(s) ? b : `images/${s}`;
 };
-const soon = `onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg'"`;
+const soon = `data-fallback="images/photo-soon.svg"`;
 
 function tripCard({ id, ...t }) {
     const options = Array.isArray(t.boatOptions) ? t.boatOptions : [];

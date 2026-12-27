@@ -5,12 +5,12 @@ import {
     signOut,
     updateProfile,
     sendPasswordResetEmail
-} from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, collection, getDocs, query, where }
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-import { auth, db } from "./firebase.js";
+import { auth, db } from "./firebase.js?v=2";
 import { consentRecord } from "./js/consent.js?v=1";
 
 // The owner account can reach the admin dashboard after signing in here.
@@ -35,7 +35,7 @@ const AUTH_ERRORS = {
     "auth/user-not-found": WRONG_LOGIN,
     "auth/invalid-email": "This email address is not complete. It should look like you@example.com.",
     "auth/email-already-in-use": "This email already has an account. Enter its password to sign in, or tap Forgot password.",
-    "auth/weak-password": "This password is too short. Use at least 6 characters.",
+    "auth/weak-password": "This password is too short. Use at least 8 characters.",
     "auth/too-many-requests": "Too many tries in a row. Wait a few minutes, or tap Forgot password to set a new one.",
     "auth/user-disabled": "This account is switched off. Message us on WhatsApp, 0122 359 5411, and we will look into it.",
     "auth/network-request-failed": "You seem to be offline. Check your internet connection, then try again."
@@ -211,7 +211,7 @@ async function loadCustomerTrips(user) {
                 const date = bookingDateValue(booking);
                 const dateLabel = date ? date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "Date to be confirmed";
                 const addons = Array.isArray(booking.addons) && booking.addons.length
-                    ? booking.addons.map((addon) => escapeText(addon.name)).join(", ")
+                    ? booking.addons.map((addon) => escapeText(addon?.name)).join(", ")
                     : "";
 
                 return `

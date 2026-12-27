@@ -1,7 +1,7 @@
 import { collection, getDocs } 
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-import { db } from "./firebase.js";
+import { db } from "./firebase.js?v=2";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
 
 const fleetContainer = document.getElementById("fleet-container");
@@ -65,10 +65,9 @@ try {
             }
 
             const imagesHTML = images.map((img, i) => `
-                <img src="${best(img)}"${responsiveAttrs(img, "(max-width: 900px) 150vw, 48vw")} alt="${escapeHtml(boat.name || "Boat")}, photo ${i + 1} of ${images.length}" loading="lazy" decoding="async"
+                <img src="${escapeHtml(best(img))}"${responsiveAttrs(img, "(max-width: 900px) 150vw, 48vw")} alt="${escapeHtml(boat.name || "Boat")}, photo ${i + 1} of ${images.length}" loading="lazy" decoding="async"
                      class="fleet-slide ${i === 0 ? "active" : ""}" 
-                     data-boat="${boatIndex}" data-index="${i}"
-                     onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg';">
+                     data-boat="${boatIndex}" data-index="${i}" data-fallback="images/photo-soon.svg">
             `).join("");
 
             const specs = [
@@ -81,12 +80,12 @@ try {
                 ? `<div class="fleet-specs">${specs.map((spec) => `<span>${spec}</span>`).join("")}</div>`
                 : "";
 
-            const descriptionText = boat.description && boat.description.trim() 
+            const descriptionText = String(boat.description || "").trim() 
                 ? escapeHtml(boat.description) 
                 : "";
 
             return `
-                <div class="fleet-card modern-fleet-card" data-boat-id="${boat.id}">
+                <div class="fleet-card modern-fleet-card" data-boat-id="${escapeHtml(boat.id)}">
                     <div class="fleet-image">
                         ${imagesHTML}
                         ${images.length > 1 ? `
@@ -102,7 +101,7 @@ try {
                     <div class="fleet-card-body">
                         <div class="fleet-card-header">
                             <h3 class="fleet-card-title">${escapeHtml(boat.name || "Red Sea Boat")}</h3>
-                            <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${boat.capacity} guests` : "Private"}</span>
+                            <span class="fleet-capacity-pill">${boat.capacity ? `Up to ${escapeHtml(boat.capacity)} guests` : "Private"}</span>
                         </div>
 
                         ${descriptionText ? `<p class="fleet-card-desc">${descriptionText}</p>` : ""}
@@ -112,7 +111,7 @@ try {
                         
 
                         ${standaloneBoatsPage ? "" : `<div class="fleet-card-actions">
-                            <a href="boat-details.html?id=${boat.id}" class="book-btn fleet-view-btn">
+                            <a href="boat-details.html?id=${encodeURIComponent(boat.id)}" class="book-btn fleet-view-btn">
                                 View boat<span class="sr-only"> ${escapeHtml(boat.name || "")}</span>
                             </a>
                         </div>`}
@@ -154,7 +153,7 @@ try {
 
 } catch (error) {
     console.error("Error loading fleet:", error);
-    fleetContainer.innerHTML = `<div class="notice"><p><strong>Our boats did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" onclick="location.reload()">Try again</button></div>`;
+    fleetContainer.innerHTML = `<div class="notice"><p><strong>Our boats did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" data-reload>Try again</button></div>`;
     fleetContainer.classList.add("is-loaded");
     fleetContainer.setAttribute("aria-busy", "false");
 }

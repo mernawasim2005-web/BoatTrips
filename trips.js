@@ -1,7 +1,7 @@
 import { collection, getDocs } 
-from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-import { db } from "./firebase.js";
+import { db } from "./firebase.js?v=2";
 import { best, responsiveAttrs } from "./js/img-srcset.js";
 import { altFor } from "./js/photo-alt.js?v=1";
 
@@ -88,8 +88,7 @@ try {
 
             return `
                 <a class="voyage" href="trips-details.html?id=${encodeURIComponent(doc.id)}">
-                    <span class="ph"><img src="${esc(best(tripImage))}" alt="${esc(altFor(tripImage))}" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 150vw, 66vw")}
-                         onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/white_island.jpeg';"></span>
+                    <span class="ph"><img src="${esc(best(tripImage))}" alt="${esc(altFor(tripImage))}" decoding="async"${responsiveAttrs(tripImage, "(max-width: 900px) 150vw, 66vw")} data-fallback="images/white_island.jpeg"></span>
                     <span class="voyage-text">
                         <h2>${esc(trip.name)}</h2>
                         ${facts.map((f) => `<span class="fact">${esc(f)}</span>`).join("")}
@@ -103,7 +102,7 @@ try {
     tripContainer.setAttribute("aria-busy", "false");
 } catch (error) {
     console.error("Error loading trips:", error);
-    tripContainer.innerHTML = `<div class="notice"><p><strong>Our trips did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" onclick="location.reload()">Try again</button></div>`;
+    tripContainer.innerHTML = `<div class="notice"><p><strong>Our trips did not load.</strong> Check your internet connection, then try again. If it keeps happening, <a href="https://wa.me/201272735606" target="_blank" rel="noopener">message us on WhatsApp</a>.</p><button type="button" class="pill" data-reload>Try again</button></div>`;
     tripContainer.classList.add("is-loaded");
     tripContainer.setAttribute("aria-busy", "false");
 }

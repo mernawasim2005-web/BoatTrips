@@ -115,6 +115,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--navy);outline:1px sol
 .filters label:first-child{flex:0 1 340px}
 .filters .link{min-height:42px}
 .flag-note{margin-bottom:12px}
+.bk>.flag-note{margin:0;padding:0 20px 16px;color:#8a3b12}
+.bk-form select{min-width:0;max-width:100%}
 .bk,.item{margin-bottom:10px;background:#fff;border:1px solid var(--line);border-radius:3px}
 .bk-main{display:grid;grid-template-columns:104px minmax(0,1.5fr) minmax(0,1fr) 104px 92px 306px;align-items:center;gap:8px 18px;padding:15px 20px}
 .bk-main>div:not(.acts)>*{display:block;overflow-wrap:anywhere}

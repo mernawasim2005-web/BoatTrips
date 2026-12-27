@@ -1,12 +1,12 @@
 import { onAuthStateChanged, signOut }
-from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
+from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 
 import { best, responsiveAttrs } from "./js/img-srcset.js?v=2";
 
 import { collection, getDocs, getDoc, deleteDoc, doc, addDoc, setDoc, updateDoc, deleteField, onSnapshot }
-    from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+    from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-import { auth, db } from "./firebase.js";
+import { auth, db } from "./firebase.js?v=2";
 
 const adminContent = document.getElementById("admin-content");
 const logoutBtn = document.getElementById("logout-btn");
@@ -29,21 +29,6 @@ let currentBoatOptions = [];
 let currentTripGallery = [];
 let adminCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 let adminCalendarBoatId = "";
-
-const defaultOperatorDetails = `August list
-- Island + diving
-1300 l.e
-- 2in1 Hula orange 1400 l.e
-- 3in1 Hula orange diving 1700 l.e
-- Magawesh island 950 l.e
-- orange island 1000 l.e
-- Hula hula island 950 l.e
-- intro diving 1000 l.e
-- professional diving 1300 l.e without equipment
-- Equipment 500 l.e
-- dolphin house 800 l.e
-- transfer makady sahl hashesh 200 l.e per pax
-- safaga elgona 300 l.e`;
 
 function escapeHtml(value) {
     return String(value ?? "").replace(/[&<>"']/g, (character) => ({
@@ -691,8 +676,8 @@ async function copyDayPlan(day) {
 }
 
 function addonText(booking) {
-    return (booking.addons || []).map((addon) => {
-        if (typeof addon === "string") return addon;
+    return (Array.isArray(booking.addons) ? booking.addons : []).map((addon) => {
+        if (!addon || typeof addon !== "object") return String(addon ?? "");
         return `${addon.name || ""}${addon.peopleCount ? ` (${addon.peopleCount} people)` : ""}`;
     }).filter(Boolean).join(", ");
 }
@@ -833,6 +818,21 @@ function paintBookings() {
     `;
 }
 
+// The total comes from the guest's browser, where it could have been changed. For a
+// waiting website request, work it out again from your own prices.
+function priceWarning(booking) {
+    if (statusOf(booking) !== "pending" || getBookingSource(booking) !== BOOKING_SOURCE_AQUAVIDA) return "";
+    const trip = store.trips.find((item) => item.id === booking.tripId);
+    const boat = (trip?.boatOptions || []).find((option) => option.boatId === booking.boatId);
+    if (!(Number(boat?.price) > 0)) return "";
+    const listed = (Array.isArray(booking.addons) ? booking.addons : []).reduce((sum, chosen) => {
+        const addon = (trip.addons || []).find((item) => String(item.name).trim() === chosen?.name);
+        const people = addon?.type === "per_person" ? Math.max(1, Number(chosen.peopleCount) || 1) : 1;
+        return sum + (Number(addon?.price) || 0) * people;
+    }, Number(boat.price));
+    return (Number(booking.totalPrice) || 0) < listed ? `<p class="flag-note">Check the price: your price list gives ${money(listed)} for this booking.</p>` : "";
+}
+
 function bookingRow(booking) {
     const id = escapeHtml(booking.id);
     const status = statusOf(booking);
@@ -851,6 +851,7 @@ function bookingRow(booking) {
                     <button type="button" class="btn" data-act="toggle" data-id="${id}" aria-expanded="${isOpen}">${isOpen ? "Close" : "Details"}</button>
                 </div>
             </div>
+            ${priceWarning(booking)}
             ${isOpen ? bookingPanel(booking) : ""}
         </article>
     `;
@@ -1487,7 +1488,9 @@ async function loadOperatorPerformanceChart(operators) {
 function showOperatorForm(operator = null) {
     const formContainer = document.getElementById("operator-form-container");
     rememberPlace(formContainer);
-    const details = operator?.details ?? defaultOperatorDetails;
+    // A new operator starts with the price list of the one added last, ready to edit.
+    const latest = [...store.operators].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")))[0];
+    const details = operator ? operator.details || "" : latest?.details || "";
     const status = getOperatorStatus(operator?.status);
     formContainer.innerHTML = `
         <form id="operator-form" class="admin-form">
@@ -1647,7 +1650,7 @@ function photoSource(path) {
 }
 
 function itemPhoto(path, alt = "", className = "item-photo", sizes = "160px") {
-    return `<img class="${className}" src="${escapeHtml(photoSource(path))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"${path ? responsiveAttrs(path, sizes) : ""} onerror="this.onerror=null;this.removeAttribute('srcset');this.src='images/photo-soon.svg'">`;
+    return `<img class="${className}" src="${escapeHtml(photoSource(path))}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async"${path ? responsiveAttrs(path, sizes) : ""} data-fallback="images/photo-soon.svg">`;
 }
 
 async function showTripDetails(tripId) {
@@ -1820,7 +1823,7 @@ function renderAddonsList() {
 
         addonsList.innerHTML = currentAddons.map((addon, index) => `
         <div class="schedule-slot">
-            <span>Add-on: ${escapeHtml(addon.name)} | ${addon.price} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"} ${addon.image ? `| Image: ${escapeHtml(addon.image)}` : ""}</span>
+            <span>Add-on: ${escapeHtml(addon.name)} | ${escapeHtml(addon.price)} EGP ${addon.type === "per_person" ? "/ person" : "/ boat"} ${addon.image ? `| Image: ${escapeHtml(addon.image)}` : ""}</span>
             <button type="button" class="remove-addon-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
@@ -1865,7 +1868,7 @@ function renderBoatOptionsList() {
 
     list.innerHTML = currentBoatOptions.map((opt, index) => `
         <div class="schedule-slot">
-            <span>Boat: ${escapeHtml(opt.boatName)} | ${opt.price} EGP / boat | Capacity: ${opt.capacity}</span>
+            <span>Boat: ${escapeHtml(opt.boatName)} | ${escapeHtml(opt.price)} EGP / boat | Capacity: ${escapeHtml(opt.capacity)}</span>
             <button type="button" class="remove-boatoption-btn" data-index="${index}">Remove</button>
         </div>
     `).join("");
@@ -2194,8 +2197,8 @@ async function showBoatDetails(boatId) {
                     <button type="button" class="btn close-boat-details" aria-label="Close boat details">Close</button>
                 </div>
                 <dl class="facts">
-                    <div><dt>Status</dt><dd>${statusLabel}</dd></div>
-                    <div><dt>Capacity</dt><dd>${boat.capacity || "Not set"} guests</dd></div>
+                    <div><dt>Status</dt><dd>${escapeHtml(statusLabel)}</dd></div>
+                    <div><dt>Capacity</dt><dd>${escapeHtml(boat.capacity || "Not set")} guests</dd></div>
                     <div><dt>Guests booked</dt><dd>${bookings.reduce((total, booking) => total + (Number(booking.peopleCount) || 0), 0)}</dd></div>
                     <div><dt>Engine</dt><dd>${escapeHtml(boat.engine || "Not set")}</dd></div>
                     <div><dt>Length</dt><dd>${escapeHtml(boat.length || "Not set")}</dd></div>
@@ -2287,7 +2290,7 @@ function showBoatForm(boat = null) {
             <h4>Basic Info</h4>
 
             <label>Boat Name: <input type="text" id="boat-name" value="${escapeHtml(boat?.name || "")}" required></label>
-            <label>Capacity: <input type="number" id="boat-capacity" value="${boat?.capacity ?? ""}" required></label>
+            <label>Capacity: <input type="number" id="boat-capacity" value="${escapeHtml(boat?.capacity)}" required></label>
             <label>Status:
                 <select id="boat-status">
                     <option value="active" ${boat?.status === "active" ? "selected" : ""}>In service</option>
@@ -2585,8 +2588,8 @@ async function loadExpensesList() {
                     <span><strong>${escapeHtml(exp.category || "Other")}</strong>${exp.notes ? ` ${escapeHtml(exp.notes)}` : ""}</span>
                     <b>${money(exp.amount)}</b>
                     <div class="acts">
-                        <button type="button" class="btn edit-expense-btn" data-id="${exp.id}">Edit</button>
-                        <button type="button" class="btn btn-danger delete-expense-btn" data-id="${exp.id}">Delete</button>
+                        <button type="button" class="btn edit-expense-btn" data-id="${escapeHtml(exp.id)}">Edit</button>
+                        <button type="button" class="btn btn-danger delete-expense-btn" data-id="${escapeHtml(exp.id)}">Delete</button>
                     </div>
                 </div>
             `;
@@ -2689,8 +2692,8 @@ function showExpenseForm(expense = null) {
                     <option value="Other" ${expense?.category === "Other" ? "selected" : ""}>Other</option>
                 </select>
             </label>
-            <label>Amount (EGP): <input type="number" id="expense-amount" value="${expense?.amount || ""}" required></label>
-            <label>Month: <input type="month" id="expense-month" value="${expense?.month || selectedMonth}" required></label>
+            <label>Amount (EGP): <input type="number" id="expense-amount" value="${escapeHtml(expense?.amount || "")}" required></label>
+            <label>Month: <input type="month" id="expense-month" value="${escapeHtml(expense?.month || selectedMonth)}" required></label>
             <label>Notes: <input type="text" id="expense-notes" value="${escapeHtml(expense?.notes || "")}" placeholder="Optional details"></label>
 
             <div>

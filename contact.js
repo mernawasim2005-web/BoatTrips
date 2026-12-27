@@ -40,7 +40,7 @@ if (contactForm) {
         link.rel = "noopener";
         link.textContent = "WhatsApp did not open? Open it here.";
         contactStatus.append(" ", link);
-        window.open(link.href, "_blank");
+        window.open(link.href, "_blank", "noopener");
     });
 }
 
